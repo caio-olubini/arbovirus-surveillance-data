@@ -73,20 +73,44 @@ The same pass filled the empty `File Attachments` of
 `00_borges_2026_arboili_data_descriptor.pdf`, which was already on disk but
 unlinked.
 
-- Four items in `references.csv` are **closed access** and are therefore still
-  absent — the first three confirmed against Unpaywall on 2026-11-25, the fourth
-  against OpenAlex on 2026-11-26: Tashman (2000)
+The seven added on **2026-11-26** are the forecast-evaluation line that
+[`texts/evaluation_methods.md`](../texts/evaluation_methods.md) rests on. Three were
+obtained; the other four are cited for the method they define and no copy is on
+disk.
+
+| File | Citation | Source of the file |
+|------|----------|--------------------|
+| `27_hyndman_koehler_2006_another_look_forecast_accuracy.pdf` | Hyndman & Koehler, *Int. J. Forecast.* (2006) [doi:10.1016/j.ijforecast.2006.03.001](https://doi.org/10.1016/j.ijforecast.2006.03.001) | Hyndman's own publication page — author copy of the published article |
+| `28_hyndman_fan_1996_sample_quantiles.pdf` | Hyndman & Fan, *Am. Stat.* (1996) [doi:10.1080/00031305.1996.10473566](https://doi.org/10.1080/00031305.1996.10473566) | Hyndman's own publication page — scanned copy, no text layer |
+| `29_cramer_2022_covid19_forecast_hub_dataset.pdf` | Cramer et al., *Sci. Data* (2022) [doi:10.1038/s41597-022-01517-w](https://doi.org/10.1038/s41597-022-01517-w) | nature.com published PDF (gold OA) — documents the quantile grid the chapter cites |
+
+- Six items in `references.csv` are **closed access**; five have no file on disk.
+  Tashman (2000)
   [doi:10.1016/s0169-2070(00)00065-0](https://doi.org/10.1016/s0169-2070(00)00065-0),
   Bergmeir & Benítez (2012)
-  [doi:10.1016/j.ins.2011.12.028](https://doi.org/10.1016/j.ins.2011.12.028),
+  [doi:10.1016/j.ins.2011.12.028](https://doi.org/10.1016/j.ins.2011.12.028) and
   Codeço et al. (2018)
-  [doi:10.1016/j.respe.2018.05.408](https://doi.org/10.1016/j.respe.2018.05.408),
-  and Hyndman & Fan (1996)
-  [doi:10.1080/00031305.1996.10473566](https://doi.org/10.1080/00031305.1996.10473566),
-  *The American Statistician* 50(4), 361–365 — the definition of the type-7 sample
-  quantile the forecast intervals are read on. The Codeço item is not an article at
-  all but a one-page congress abstract (S386) in *Revue d'Épidémiologie et de Santé
-  Publique*; no full text exists to fetch.
+  [doi:10.1016/j.respe.2018.05.408](https://doi.org/10.1016/j.respe.2018.05.408)
+  are the three confirmed against Unpaywall on 2026-11-25. Hyndman & Fan (1996)
+  was confirmed against OpenAlex on 2026-11-26 and has since been obtained, above.
+  The remaining two were confirmed the same day: Gneiting, Balabdaoui & Raftery
+  (2007) [doi:10.1111/j.1467-9868.2007.00587.x](https://doi.org/10.1111/j.1467-9868.2007.00587.x),
+  for which Semantic Scholar reports an open HAL copy at
+  `hal.science/hal-00363242` — HAL answers the request with a JavaScript challenge
+  page instead of the file — and Gneiting & Katzfuss (2014)
+  [doi:10.1146/annurev-statistics-062713-085831](https://doi.org/10.1146/annurev-statistics-062713-085831),
+  which Semantic Scholar does not index.
+- The Cramer row was **swapped on 2026-11-26**. The chapter cites the seven-level
+  quantile grid, and the paper that states it is the hub's dataset descriptor in
+  *Scientific Data* — "For cases, teams can submit up to 7 quantiles at levels
+  .025, 0.100, 0.250, 0.5, 0.750, 0.900 and 0.975", against twenty-three levels
+  for deaths and hospitalisations. The PNAS paper the row originally held
+  [doi:10.1073/pnas.2113561119](https://doi.org/10.1073/pnas.2113561119) is hybrid
+  open access under CC BY but its PDF endpoint answers HTTP 403 and the PMC deposit
+  serves a proof-of-work challenge, and it was in any case the wrong document for
+  the claim: the grid is specified in the dataset paper.
+- The Codeço item is not an article at all but a one-page congress abstract (S386)
+  in *Revue d'Épidémiologie et de Santé Publique*; no full text exists to fetch.
 - `05_munoz_sabater_2021_era5_land.pdf` — obtained from Copernicus ESSD open-access PDF (`essd-13-4349-2021.pdf`).
 - `04_hersbach_2020_era5_global_reanalysis.pdf` — **the one open-access article still missing** (re-checked 2026-11-10). The article is open access (CC BY, published version), but Wiley serves it behind a **Cloudflare JS challenge** (`Just a moment...` → HTTP 403 to every automated request). Unpaywall, OpenAlex, Semantic Scholar and OpenAIRE all resolve to the same blocked Wiley URL — there is no green-OA repository copy to fall back on, the Wiley TDM endpoint needs a token, the Wayback Machine has no snapshot of the PDF, and the ECMWF eLibrary path 404s. Header/browser spoofing does not clear the challenge. **Download it manually in a browser** from [doi:10.1002/qj.3803](https://doi.org/10.1002/qj.3803) (or the direct link `https://rmets.onlinelibrary.wiley.com/doi/pdf/10.1002/qj.3803`) and save as `04_hersbach_2020_era5_global_reanalysis.pdf`.
 

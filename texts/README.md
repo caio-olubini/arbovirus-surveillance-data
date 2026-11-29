@@ -9,6 +9,7 @@ collection modules under `src/collection/`, transforms under `src/pipeline/`,
 | `dataset_description.md` | Data Records / appendix-style inventory of sources, products, join keys and caveats | Each family gets prose or multi-row detail at the depth of the climate section (provider, DOI/URL, grain, variables, path, gaps) |
 | `processing_pipelines.md` | Methods-style description of collection and transform steps by data family | Match climate §2: named sources, units, aggregation rules, literature already in `articles/`, null/fallback behaviour, output grain |
 | `news_embeddings.md` | Justification of the news embeddings representation (braço 02): why dense vectors, why this encoder, why this pooling | Place the method in the literature on embeddings as text features, set each choice against the alternatives of the same type, and state where this instance sits; every DOI verified against Crossref or arXiv |
+| `evaluation_methods.md` | Methods §evaluation of the manuscript: the target and its calendar, the rolling origin, the scored windows, the point metrics, the probabilistic metrics with their calibration reading, leakage, and the run record | Every methodological choice stated with its reason and anchored in the forecast-evaluation literature; design parameters named, measured error values kept out; the order follows the evaluator, not the code layout |
 
 Texts are regenerated from repo documentation and measured checkout presence;
 they are not a substitute for reading the pipeline READMEs or running the CLI.
