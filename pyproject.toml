@@ -15,6 +15,16 @@ dependencies = [
     # than a full read. Pure Rust wheel with no Python deps, so it cannot
     # disturb the urllib3 pin above.
     "polars==1.35.1",
+    # SARIMA and SARIMAX, the two statistical baselines protocol 00 requires and
+    # the two the dengue forecasting line uses (Xiao 2025; Chen & Moraga 2025).
+    # Core rather than an extra: the plan's Passo 3 confirmation is a set of
+    # result files, and a baseline nobody can recompute without an optional step
+    # is a number without a method. It drags in scipy, patsy and formulaic.
+    # Verified against this project's pandas 3.0.3 and numpy 2.5.x: it imports,
+    # converges on a seasonal series, and returns a finite interval. statsmodels
+    # declares no upper bound on pandas, so the pair is untested upstream and the
+    # check is ours to keep.
+    "statsmodels==0.15.0",
     # Google Trends
     "pytrends==4.9.2",
     # pytrends passes Retry(method_whitelist=...), removed in urllib3 2.x.

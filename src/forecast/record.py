@@ -28,14 +28,42 @@ from pathlib import Path
 
 import polars as pl
 
-from .evaluate import ORIGIN_EW, ForecastRun
-from .spec import BASELINE, CASES, EW, GEOGRAPHY, HORIZON
+from .evaluate import (
+    DECLINED,
+    FAILED,
+    NOT_CONVERGED,
+    ORIGIN_EW,
+    ForecastRun,
+)
+from .spec import (
+    BASELINE,
+    CASES,
+    EW,
+    GEOGRAPHY,
+    HORIZON,
+    ORDER_PILOT_LAST_WEEK,
+    SARIMA_ORDER,
+    SARIMA_SEASONAL_ORDER,
+    STATISTICAL_BASELINES,
+    TRENDS_GEOGRAPHY,
+    TRENDS_ONLY_ORDER,
+    TRENDS_ONLY_SEASONAL_ORDER,
+    TRENDS_TOPIC,
+)
+
+# Como o SARIMAX lê a busca, numa linha, para o registro. Fica aqui e não em
+# `spec.py` porque não é um número que alguém vá variar: é a descrição do que o
+# código faz, escrita uma vez para que o arquivo de resultado possa dizê-la.
+SEARCH_LAGGED = "the search series, lagged one week behind the target"
 
 # Incrementado quando uma chave é renomeada ou removida, para que quem lê
 # distinga uma chave faltando de uma chave que nunca existiu. A versão 2
 # acrescenta a metade probabilística: sem o incremento, um leitor não saberia se
-# `quantile_levels` faltou ou se a execução é anterior à grade.
-SCHEMA = "forecast.run/2"
+# `quantile_levels` faltou ou se a execução é anterior à grade. A versão 3
+# acrescenta o bloco `statistical`, que é o que um leitor precisa para refazer um
+# SARIMA — sem ele, o mesmo comando devolveria outro número e nada no arquivo
+# diria por quê.
+SCHEMA = "forecast.run/3"
 
 
 def setup_record(
@@ -85,7 +113,89 @@ def setup_record(
             .unique()
             .height,
         },
+        **_statistical_record(run),
     }
+
+
+def _statistical_record(run: ForecastRun) -> dict:
+    """O bloco que um leitor precisa para refazer um baseline ajustado.
+
+    Só aparece quando algum baseline ajustado rodou. Numa execução só de naives
+    ele seria um conjunto de chaves sobre um modelo que não foi usado, e um
+    registro que descreve o que não aconteceu é pior que um registro curto.
+
+    Três coisas entram, e cada uma é um jeito de o número mudar sem a flag mudar:
+    a especificação de cada modelo, que sai de um piloto e não é dedutível do
+    resultado; qual série de busca entrou e com que defasagem, porque um erro de
+    uma semana ali devolve um número um pouco melhor sem levantar nada; e quantas
+    origens cada baseline deixou de fora, porque um MAE medido sobre menos
+    semanas que os outros se parece com um MAE medido sobre todas. Um baseline
+    que não rodou não ganha linha: o registro descreve a execução, não o
+    catálogo.
+    """
+    ran = [name for name in run.baselines if name in STATISTICAL_BASELINES]
+    if not ran:
+        return {}
+
+    specifications = {}
+    for name in ran:
+        if name == "trends_only":
+            order, seasonal = TRENDS_ONLY_ORDER, TRENDS_ONLY_SEASONAL_ORDER
+        else:
+            order, seasonal = SARIMA_ORDER, SARIMA_SEASONAL_ORDER
+        specifications[name] = {
+            "order": list(order),
+            "seasonal_order": list(seasonal),
+            # A covariável não é uma propriedade da ordem: é o que o baseline lê
+            # além da história dos casos, e por isso sai do mesmo teste que decide
+            # o resto. O `trends_only` lê a busca e nada mais — dizer `null` aqui
+            # descreveria um modelo que ele não é.
+            "exogenous": SEARCH_LAGGED if name in run.uses_trends else None,
+        }
+
+    statistical: dict = {
+        "specifications": specifications,
+        "specification_source": (
+            f"the AR and MA orders were chosen once by AICc over a grid of "
+            f"candidate orders, on weeks up to {ORDER_PILOT_LAST_WEEK} — before "
+            f"the first scored week — and then frozen. The run record states "
+            f"them so that a later reader does not have to trust the notebook. "
+            f"See notebooks/baselines.ipynb for the table."
+        ),
+    }
+
+    if run.uses_trends:
+        statistical["search_series"] = {
+            "topic": TRENDS_TOPIC,
+            "geography": TRENDS_GEOGRAPHY,
+            "lag_weeks": 1,
+            "future_values": "the last observed week's value, carried forward",
+            "used_by": list(run.uses_trends),
+        }
+
+    if run.outcomes.height:
+        declined = {
+            row[BASELINE]: int(row[DECLINED])
+            for row in run.outcomes.iter_rows(named=True)
+            if row[DECLINED]
+        }
+        failed = {
+            row[BASELINE]: int(row[FAILED])
+            for row in run.outcomes.iter_rows(named=True)
+            if row[FAILED]
+        }
+        if declined:
+            statistical["origins_declined"] = declined
+        not_converged = {
+            row[BASELINE]: int(row[NOT_CONVERGED])
+            for row in run.outcomes.iter_rows(named=True)
+            if row[NOT_CONVERGED]
+        }
+        if failed:
+            statistical["origins_failed"] = failed
+        if not_converged:
+            statistical["origins_not_converged"] = not_converged
+    return {"statistical": statistical}
 
 
 def write_record(record: dict, path: str | Path, command: str | None = None) -> Path:
