@@ -2,10 +2,14 @@
 """Lexical checker for the scientific-writing skill.
 
 Usage:
-    python3 lint_prose.py DRAFT_FILE [--allow word1,word2] [--json]
-    cat draft.md | python3 lint_prose.py - [--allow ...]
+    python3 lint_prose.py DRAFT_FILE [--lang en|pt] [--allow word1,word2] [--json]
+    cat draft.md | python3 lint_prose.py - [--lang pt] [--allow ...]
 
 Exit code 1 if any hard fail is found, 0 otherwise.
+
+`--lang pt` swaps the pattern sets for Portuguese. Read
+`references/ai-tells-pt.md` for the rules and for the framing: this linter
+produces candidates for review, it does not decide authorship.
 """
 
 from __future__ import annotations
@@ -75,6 +79,84 @@ CLOSING_TEMPLATES = [
     r"\ball in all\b", r"\bultimately,", r"\btaken together,", r"\boverall,",
 ]
 
+# --- português ---------------------------------------------------------------
+# As regras e a fundamentação estão em references/ai-tells-pt.md. Nenhuma delas
+# decide autoria: geram candidatos para revisão humana.
+
+PT_MIRROR_NEGATION = [
+    # "não é X, é Y" e "não é X — é Y": a forma mais comum, e a que a vírgula ou
+    # o travessão escondem de um regex que só procure "mas".
+    r"\bnão\s+(?:é|são|era|eram|foi|foram|apenas|só|somente|meramente)\b"
+    r"[^.!?]{0,80}?[,;:—–]\s*(?:é|são|era|eram|foi|foram|mas|e sim)\b",
+    r"\bnão\s+(?:só|apenas|somente)\b[^.!?]{0,80}?\b(?:mas também|senão também|mas sim|e também)\b",
+    r"\bmais do que\b[^.!?]{0,60}?\bé\b",
+    r"\bdeixa de ser\b[^.!?]{0,60}?\be passa a ser\b",
+    r"\bem vez de ser\b[^.!?]{0,60}?\bé\b",
+]
+
+PT_METATEXT = [
+    r"\b(?:este|neste|o presente)\s+(?:texto|artigo|capítulo|documento|trabalho|notebook|arquivo)\b",
+    r"\bcomo\s+(?:vimos|veremos|dito|mencionado)\b",
+    r"\bconforme\s+(?:mencionado|visto|dito)\s+(?:acima|anteriormente)\b",
+    r"\b(?:a seguir|na sequência)\b",
+    r"\b(?:vale|vale a pena)\s+(?:ressaltar|destacar|lembrar|notar)\b",
+    r"\bcabe\s+(?:destacar|ressaltar|notar|lembrar)\b",
+    r"\bé importante\s+(?:notar|destacar|ressaltar|lembrar|dizer)\b",
+    r"\bconvém\s+(?:notar|lembrar|dizer)\b",
+]
+
+PT_CLOSING = [
+    r"\bem (?:suma|síntese|resumo|conclusão)\b",
+    r"\bpara concluir\b",
+    r"\bconclui-se que\b",
+    r"\bem última (?:instância|análise)\b",
+    r"\bdiante do exposto\b",
+    r"^(?:portanto|assim|dessa forma),",
+]
+
+PT_VAGUE_ATTRIBUTION = [
+    r"\b(?:especialistas|estudos|pesquisas|observadores|analistas|fontes|cientistas)\s+"
+    r"(?:afirmam|apontam|indicam|sugerem|dizem|mostram|revelam)\b",
+]
+
+PT_CONNECTIVES = [
+    "além disso", "ademais", "outrossim", "dessa forma", "dessa maneira",
+    "desse modo", "nesse sentido", "nessa perspectiva", "nesse contexto",
+    "por outro lado", "em contrapartida", "por conseguinte", "assim sendo",
+    "de modo geral", "cada vez mais", "nesse cenário", "diante disso",
+]
+
+PT_GERUND_ANALYSIS = [
+    r"\b(?:destacando|ressaltando|refletindo|evidenciando|demonstrando|"
+    r"contribuindo para|garantindo|permitindo|reforçando|mostrando)\b",
+]
+
+PT_STOCK = [
+    r"\bcontribui(?:r|u|em)?\s+para\b", r"\bfortalec(?:er|e|eu|endo)\b",
+    r"\bequilíbrio\b", r"\bessencial para\b", r"\bé fundamental\b",
+    r"\bpara garantir\b", r"\bpanorama\b", r"\bcenário\b",
+    r"\bdesempenha um papel\b", r"\bé um marco\b", r"\btestamento\b",
+    r"\balavanc(?:ar|a|ou|ando)\b", r"\bpotencializ(?:ar|a|ou|ando)\b",
+    r"\bimpulsion(?:ar|a|ou|ando)\b", r"\bfoment(?:ar|a|ou|ando)\b",
+    r"\baprimor(?:ar|a|ou|ando)\b", r"\bdesvend(?:ar|a|ou|ando)\b",
+    r"\bendereç(?:ar|a|ou|ando)\b", r"\bperform(?:ar|a|ou|ando)\b",
+    r"\bmitig(?:ar|a|ou|ando)\b", r"\bviabiliz(?:ar|a|ou|ando)\b",
+    r"\bproporcion(?:ar|a|ou|ando)\b", r"\borquestr(?:ar|a|ou|ando)\b",
+]
+
+PT_INTENSIFIERS = [
+    "crucial", "cruciais", "vital", "vitais", "fundamental", "fundamentais",
+    "essencial", "essenciais", "robusto", "robusta", "dinâmico", "dinâmica",
+    "inovador", "inovadora", "revolucionário", "notável", "abrangente",
+    "pivotal", "imperativo",
+]
+
+PT_HEDGES = [
+    "pode", "podem", "pode-se", "poderiam", "parece", "aparentemente",
+    "talvez", "possivelmente", "provavelmente", "supostamente",
+    "tende", "tendem", "costuma", "costumam",
+]
+
 
 @dataclass
 class Finding:
@@ -103,7 +185,7 @@ def split_sentences(paragraph: str) -> list[str]:
 
 
 def words(s: str) -> list[str]:
-    return re.findall(r"[A-Za-z0-9][A-Za-z0-9'\-]*", s)
+    return re.findall(r"[^\W\d_][\w'\-]*", s)
 
 
 def snippet(s: str, start: int, end: int, pad: int = 40) -> str:
@@ -209,16 +291,136 @@ def lint(text: str, allow: set[str]) -> tuple[list[Finding], dict]:
     return findings, stats
 
 
+def lint_pt(text: str, allow: set[str]) -> tuple[list[Finding], dict]:
+    """As regras de references/ai-tells-pt.md.
+
+    Dois níveis, como no caso inglês: `hard` é o tique que vale sozinho — negação
+    em espelho, metalinguagem, conclusão-resumo, atribuição vaga. `soft` é o
+    tique de superfície, que só pede ação quando aparecem dois ou mais na mesma
+    vizinhança.
+    """
+    findings: list[Finding] = []
+    paragraphs = split_paragraphs(text)
+    all_sentences: list[str] = []
+    total_words = sum(len(words(p)) for p in paragraphs)
+    connective_budget = max(2, total_words // 300)
+    connective_hits = 0
+    para_sentence_counts: list[int] = []
+    openers: list[str] = []
+
+    for pi, para in enumerate(paragraphs, start=1):
+        low = para.lower()
+
+        for pat in PT_MIRROR_NEGATION:
+            for m in re.finditer(pat, low):
+                findings.append(Finding("hard", "P1 negação em espelho", snippet(para, m.start(), m.end()), pi))
+        for pat in PT_METATEXT:
+            for m in re.finditer(pat, low):
+                findings.append(Finding("hard", "P2 metalinguagem", snippet(para, m.start(), m.end()), pi))
+        for pat in PT_CLOSING:
+            for m in re.finditer(pat, low, flags=re.M):
+                findings.append(Finding("hard", "P3 conclusão que resume", snippet(para, m.start(), m.end()), pi))
+        for pat in PT_VAGUE_ATTRIBUTION:
+            for m in re.finditer(pat, low):
+                findings.append(Finding("hard", "P4 atribuição vaga", snippet(para, m.start(), m.end()), pi))
+
+        # Travessão: tique fraco em português, e o projeto o evita. Sinaliza.
+        for m in re.finditer(r"—|–|\s--\s", para):
+            findings.append(Finding("soft", "P8 travessão como pontuação", snippet(para, m.start(), m.end()), pi))
+
+        sentences = split_sentences(para)
+        para_sentence_counts.append(len(sentences))
+        all_sentences.extend(sentences)
+        para_connectives = 0
+        para_stock = 0
+
+        for si, sent in enumerate(sentences):
+            slow = sent.lower()
+            for pat in PT_GERUND_ANALYSIS:
+                for m in re.finditer(pat, slow):
+                    findings.append(Finding("soft", "P5 gerúndio-argumento", snippet(sent, m.start(), m.end()), pi))
+            for pat in PT_STOCK:
+                for m in re.finditer(pat, slow):
+                    if m.group(0).strip() in allow:
+                        continue
+                    para_stock += 1
+                    findings.append(Finding("soft", f"P7 vocabulário de máquina '{m.group(0).strip()}'", snippet(sent, m.start(), m.end()), pi))
+            for pat in PT_INTENSIFIERS:
+                if re.search(rf"\b{pat}\b", slow) and pat not in allow:
+                    findings.append(Finding("soft", f"P7 intensificador '{pat}'", sent[:120], pi))
+            for c in PT_CONNECTIVES:
+                if re.match(rf"^{c}\b", slow):
+                    connective_hits += 1
+                    para_connectives += 1
+
+            toks = [w.lower() for w in words(sent)]
+            hedge_hits = [t for t in toks if t in PT_HEDGES]
+            if len(hedge_hits) >= 2:
+                findings.append(Finding("hard", f"P6 hedge empilhado ({', '.join(hedge_hits)})", sent[:120], pi))
+            if si == 0 and toks:
+                openers.append(toks[0])
+
+        if para_connectives >= 2:
+            findings.append(Finding("hard", "P6 dois conectivos de preenchimento no mesmo parágrafo", para[:80], pi))
+        if para_stock >= 2:
+            findings.append(Finding("soft", f"P7 {para_stock} termos da lista de máquina no mesmo parágrafo", para[:80], pi))
+
+        trios = re.findall(r"\b[\wÀ-ÿ-]+(?: [\wÀ-ÿ-]+){0,3}, [\wÀ-ÿ-]+(?: [\wÀ-ÿ-]+){0,3},? e [\wÀ-ÿ-]+", para)
+        if len(trios) >= 2:
+            findings.append(Finding("soft", f"P8 {len(trios)} trios no mesmo parágrafo", "; ".join(t[:40] for t in trios), pi))
+
+    if connective_hits > connective_budget:
+        findings.append(Finding(
+            "hard",
+            f"P6 {connective_hits} conectivos de preenchimento (orçamento {connective_budget} para {total_words} palavras)",
+            "", 0,
+        ))
+
+    stats: dict = {"lang": "pt", "words": total_words, "paragraphs": len(paragraphs)}
+    lengths = [len(words(s)) for s in all_sentences if words(s)]
+    stats["sentences"] = len(lengths)
+    if len(lengths) >= 2:
+        mean = statistics.mean(lengths)
+        sd = statistics.pstdev(lengths)
+        cv = sd / mean if mean else 0.0
+        stats.update({"mean_sentence_len": round(mean, 1), "sd_sentence_len": round(sd, 1),
+                      "cv_sentence_len": round(cv, 2), "shortest": min(lengths), "longest": max(lengths)})
+        if len(lengths) >= 6 and cv < 0.35:
+            findings.append(Finding("soft", f"P8 ritmo uniforme (CV {cv:.2f} < 0.35)", "", 0))
+        if len(lengths) >= 8 and min(lengths) > 12:
+            findings.append(Finding("soft", "P8 nenhuma frase curta (todas > 12 palavras)", "", 0))
+    if len(para_sentence_counts) >= 3 and len(set(para_sentence_counts)) == 1:
+        findings.append(Finding("soft", f"P8 todo parágrafo com {para_sentence_counts[0]} frases", "", 0))
+
+    repeated = {w for w in openers if openers.count(w) >= 3}
+    for w in sorted(repeated):
+        findings.append(Finding("soft", f"P8 '{w}' abre {openers.count(w)} parágrafos", "", 0))
+
+    # Marcas de superfície que os humanos usam e o texto de máquina não.
+    body = "\n".join(paragraphs)
+    if len(body) > 400:
+        if not re.search(r"[!?]", body):
+            findings.append(Finding("soft", "P8 nenhuma exclamação ou interrogação no texto", "", 0))
+        if ";" not in body:
+            findings.append(Finding("soft", "P8 nenhum ponto e vírgula no texto", "", 0))
+    if re.search(r"\*\*|^#{1,6}\s|^\s*[-*]\s", body, flags=re.M):
+        findings.append(Finding("soft", "P8 markdown residual em prosa", "", 0))
+
+    return findings, stats
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("path", help="draft file, or - for stdin")
+    ap.add_argument("--lang", choices=["en", "pt"], default="en",
+                    help="pattern set: en (default) or pt")
     ap.add_argument("--allow", default="", help="comma-separated terms justified by the brief")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     text = sys.stdin.read() if args.path == "-" else open(args.path, encoding="utf-8").read()
     allow = {a.strip().lower() for a in args.allow.split(",") if a.strip()}
-    findings, stats = lint(text, allow)
+    findings, stats = (lint_pt if args.lang == "pt" else lint)(text, allow)
     hard = [f for f in findings if f.level == "hard"]
     soft = [f for f in findings if f.level == "soft"]
 

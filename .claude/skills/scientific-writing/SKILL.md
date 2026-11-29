@@ -23,6 +23,18 @@ losing technical precision. Fluid, objective, no commentary about the text
 itself. The rhythm comes from `references/style-traits.md`; read it before
 the first draft of every session.
 
+## Portuguese
+
+Article text is English. Prose *about* the work in this repository — notebooks,
+READMEs, method notes, sections of a plan — is Portuguese, and it gets the same
+treatment: same four passes, same framing, Portuguese pattern set. Read
+`references/ai-tells-pt.md` before writing or revising any of it, and run the
+linter with `--lang pt`.
+
+The framing carries over unchanged: the tells generate candidates for review,
+they do not decide authorship, and the fix is always to rewrite the sentence
+rather than swap a synonym into the same template.
+
 ## Modes
 
 - **Draft**: the user gives a brief (bullets, notes, facts, numbers, maybe in
@@ -87,6 +99,7 @@ template symmetry (S8).
 
 ```bash
 python3 .claude/skills/scientific-writing/scripts/lint_prose.py /tmp/scientific-writing-draft.md
+python3 .claude/skills/scientific-writing/scripts/lint_prose.py /tmp/draft-pt.md --lang pt
 ```
 
 Run it from the repository root, so the path resolves. If the working
@@ -131,6 +144,9 @@ If the user writes in Portuguese, any message outside the text itself
   excerpts from open-access Nature and Scientific Data articles.
 - `references/checklist.md`: hard fails (H0 to H7), soft flags (S3, S6, S8)
   and human-texture checks.
+- `references/ai-tells-pt.md`: the same in Portuguese — the AI tells that
+  matter in pt-BR, with the quantified word lists and the sources.
 - `references/sections.md`: move order for each section type, including data
   paper boilerplate.
-- `scripts/lint_prose.py`: lexical checker; exit code 1 on any hard fail.
+- `scripts/lint_prose.py`: lexical checker for both languages
+  (`--lang en|pt`); exit code 1 on any hard fail.
