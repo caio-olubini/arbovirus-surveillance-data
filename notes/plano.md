@@ -45,20 +45,33 @@ Natal e no Ano Novo, então contam meio período.
 
 ### Passo 2 — O avaliador fechado · até 2026-12-04
 
-- [ ] conferir o avaliador como ele está hoje — painel do alvo (BR e por UF),
-      rolling origin, métricas pontuais, janela de pontuação, registro de execução
-- [ ] distribuições para todos os modelos, inclusive os dois ingênuos —
-      confirma: `src/forecast/README.md#quantile`
-- [ ] Métodos §avaliação escrito
+- [x] conferir o avaliador como ele está hoje — painel do alvo (BR e por UF),
+      rolling origin, métricas pontuais, janela de pontuação, registro de execução.
+      **Feito em 2026-11-26**, por você: o avaliador ratificado
+- [x] distribuições para todos os modelos, inclusive os dois ingênuos —
+      confirma: `src/forecast/README.md#quantile`. **Feito em 2026-11-26**, por você
+- [x] Métodos §avaliação escrito — confirma:
+      [`texts/evaluation_methods.md`](../texts/evaluation_methods.md).
+      **Feito em 2026-11-26**, por você
 
 ### Passo 3 — Os quatro baselines que faltam · até 2026-12-11
 
-- [ ] conferir os dois ingênuos já medidos na janela do paper — confirma:
-      `data/forecast/dengue_br_h1_metrics.parquet`
-- [ ] SARIMA e SARIMAX com busca — confirma: `data/forecast/baselines/*.parquet`
-- [ ] só-busca — confirma: idem
-- [ ] InfoDengue, com prazo de uma semana; se não convergir, vira citação do
-      sistema original e o desvio fica registrado — confirma: idem
+- [x] conferir os dois ingênuos já medidos na janela do paper — confirma:
+      `data/forecast/dengue_br_h1_metrics.parquet`.
+      **Feito em 2026-11-29**, por você: os dois medidos na janela comum, as 153
+      semanas em que os cinco preveem a mesma semana, com cobertura e largura da
+      faixa de 95% ao lado do erro pontual
+- [x] SARIMA e SARIMAX com busca — confirma: `data/forecast/baselines/*.parquet`.
+      **Feito em 2026-11-29**, por você: os dois sobre a ordem congelada
+      (1,1,0) sazonal (1,1,1,52), e o SARIMAX lendo a busca defasada de uma semana
+- [x] só-busca — confirma: idem.
+      **Feito em 2026-11-29**, por você: mesmo desenho defasado, sem termo
+      autorregressivo
+- [x] InfoDengue, com prazo de uma semana; se não convergir, vira citação do
+      sistema original e o desvio fica registrado — confirma: o desvio, e não o
+      parquet. **Feito em 2026-11-29**, por você: não medido; entra como citação
+      do sistema original no texto do artigo, e o desvio está registrado na seção
+      "O alcance desta comparação", do notebook
 - [ ] Introdução escrita
 
 ### Passo 4 — Só histórico, nos dois tipos de modelo · até 2026-12-18
