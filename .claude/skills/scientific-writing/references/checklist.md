@@ -5,21 +5,36 @@ when they are conspicuous (more than one instance in a short section, or any
 instance a careful reader would notice).
 
 `scripts/lint_prose.py` catches the lexical part of H1, H2, H4, H5, H6, H7 and
-flags S3, S6, S8 heuristically. It cannot judge H0 or meaning. A clean lint is
-necessary, not sufficient.
+flags S3, S6, S8 heuristically. It cannot judge H0, H8 or meaning. A clean
+lint is necessary, not sufficient. H0 and H8 are the two a draft most often
+fails while the linter stays silent, so they get checked by hand, against the
+tables, on every pass 1.
 
 ## Hard fails
 
 ### H0. Fidelity
 - Every factual claim, number, date, version and dataset name traces to the
   brief, the user's draft, or the user's earlier messages.
-- No new citation markers in the body. The user's markers stay exactly where
-  they were, unchanged.
+- Every claim about the field carries a citation, and every citation comes
+  from a verified table: `articles/references.csv` or one of the four
+  `articles/*/references.csv` family tables. Author, year, title, venue and
+  DOI are copied from the table, never typed from memory.
+- The user's own markers stay exactly where they were, unchanged.
 - Bridges are limited to a connective clause or, at most, one sentence of
   textbook-stable background (e.g. that *Aedes aegypti* transmits dengue).
   No new claims about effect sizes, trends, prevalence or prior findings.
 - Placeholders such as `[N]` appear only for values the user must supply, and
   each one is listed under "Missing inputs" after the text.
+
+### H8. Uncited claims
+- A section of manuscript prose with no citations fails, whatever its length.
+  "The literature has not measured X" is a claim about the literature and
+  needs the works that define it.
+- A claim with no supporting work in the tables is cut or rewritten as
+  something the repository measures itself. It is never repaired with a
+  nearby citation, and never carried by a work outside the tables.
+- Citations sit at the claim they support, one per claim, not collected at
+  the end of a paragraph.
 
 ### H1. Dashes as punctuation
 - No em dash (—), no en dash (–) except inside numeric ranges (2010–2024),

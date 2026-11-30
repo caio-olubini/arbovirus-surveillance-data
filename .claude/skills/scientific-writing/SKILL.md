@@ -71,14 +71,27 @@ is a single value, use a placeholder like `[N]` and list it after the text.
 - Bridges are allowed only as a connective clause or at most one sentence of
   textbook-stable background. Nothing about trends, effect sizes or what
   "studies have shown".
-- Keep the user's citation markers exactly. Never add citation markers to
-  the body.
-- Citation suggestions go only in the optional end block (see Delivery), at
-  most two, only when the brief asks for literature support, and only
-  canonical works any reviewer in the field would expect (e.g. Hersbach et
-  al. 2020 for ERA5, Ginsberg et al. 2009 for search-based surveillance,
-  Wilkinson et al. 2016 for FAIR). If the exact reference is uncertain,
-  suggest nothing. Never output a DOI from memory.
+- **Scientific text without references does not pass.** A section that makes
+  claims about a field carries the works those claims rest on. A draft with
+  no citations is unfinished, not cautious.
+- **Cite from the repository's verified tables, never from memory.** This
+  repo keeps one table per literature family plus a core export:
+  `articles/references.csv` and `articles/{features-texto,topicos,embeddings,llm-extracao}/references.csv`.
+  Read the entries you need out of those files and copy the author, year,
+  title, venue and DOI exactly as they appear. Never output a DOI from
+  memory, and never cite a work that is not in one of those tables.
+- **Keep the user's citation markers exactly.** Markers the user wrote stay
+  where they were, unchanged. Everything the user did not supply comes from
+  the verified tables.
+- **Match the manuscript's citation form.** Read an existing section under
+  `texts/` first and follow whatever form it uses. When a section carries
+  many citations, put short markers in the body and a full reference list at
+  the end of the file; when it carries few, the inline form with the DOI is
+  the one already in use.
+- **Cite the claim, not the paragraph.** One marker per claim, placed at the
+  claim. If the table holds no work that supports a sentence, either cut the
+  sentence or write it as something the repository measures itself. An
+  unsupported claim is not repaired by a nearby citation.
 
 ## Revision loop
 
@@ -87,8 +100,10 @@ so the linter can read it. Then run **at least four passes**, each with its
 own lens. Edit the scratch file in place after every pass.
 
 **Pass 1: Fidelity and content.** Check every sentence against the brief
-(checklist H0). Remove invented material. Confirm all requested points are
-present and in the order of `references/sections.md`.
+(checklist H0) and every claim against the reference tables (checklist H8).
+Remove invented material. Read each marker back to its table entry and
+confirm the DOI matches character for character. Confirm all requested points
+are present and in the order of `references/sections.md`.
 
 **Pass 2: Architecture and rhythm.** Paragraph level. Each paragraph opens on
 content (T1); lengths differ; logic lives in sentence order (T12); concrete
@@ -129,10 +144,12 @@ it unless the user asks ("show critique", "mostra a crítica").
 
 Output, in this order and nothing else:
 
-1. The text, in the agreed format. No preface ("Here is..."), no closing
+1. The text, in the agreed format, with its citations and, where the section
+   carries many, its reference list. No preface ("Here is..."), no closing
    remark, no summary of changes.
-2. `Suggested citations (optional):` only under the conditions in Fidelity
-   rules. One line each: author, year, venue, and the claim it would support.
+2. `Citation gaps:` only if a claim could not be anchored in a verified
+   table. One line per claim: the sentence, and what it would need. Never
+   fill the gap with a work that is not in the tables.
 3. `Missing inputs:` only if placeholders are present.
 
 If the user writes in Portuguese, any message outside the text itself
