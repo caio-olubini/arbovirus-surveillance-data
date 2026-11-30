@@ -25,10 +25,11 @@ data de passo mudou.
 
 ### Passo 0 — Colocar no git o que já existe · até 2026-11-21
 
-- [ ] commitar o avaliador, as fichas das quatro famílias e os relatórios —
-      confirma: esses caminhos fora do `git status`
-- [ ] commitar o levantamento de literatura e a revisão do protocolo 00 —
-      confirma: idem
+- [x] commitar o avaliador, as fichas das quatro famílias e os relatórios —
+      confirma: esses caminhos fora do `git status`.
+      **Feito em 2026-11-30**, por você: a árvore está limpa
+- [x] commitar o levantamento de literatura e a revisão do protocolo 00 —
+      confirma: idem. **Feito em 2026-11-30**, por você
 
 ### Passo 1 — Conferir o levantamento de literatura · até 2026-11-27
 
@@ -209,7 +210,7 @@ número vinha de contar 104 semanas de *série de busca*, que existem a partir d
 exige 104 **pares** (caso da semana t, busca da semana t−1): o 104º par cai em
 2022-01-23, mas ali é a última semana de *treino*, e a primeira semana com
 previsão é 2022-01-30. Medido nos parquets: 157 semanas nos três baselines sem
-busca e 153 nos dois com busca. O protocolo 00 ainda projeta 154.
+busca e 153 nos dois com busca. O protocolo 00 foi corrigido junto, em 2026-11-30.
 
 ## Fora de escopo, declarado como trabalho futuro
 

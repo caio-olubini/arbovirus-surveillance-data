@@ -50,7 +50,7 @@ aqui escritas de outro jeito:
 | Alvo | casos SINAN dengue **suspeitos** (toda notificação menos os descartados), na semana de **início de sintomas** | `SINAN_dengue_cases.parquet` |
 | Grão espacial | **BR** no número principal; **UF como robustez declarada** | — |
 | Horizonte | **1 semana**; **4 semanas** como robustez declarada | — |
-| Janela pontuada | de **2022-01-02 a 2024-12-29** (157 semanas), com treino desde 2014 | [plano](plano.md) §6 |
+| Janela pontuada | de **2022-01-30 a 2024-12-29** (**153 semanas**) para a grade inteira, com treino desde 2014; os conjuntos sem busca cobrem desde 2022-01-02 (157) | [plano](plano.md) §6 |
 | Modelo | **não varia entre os conjuntos**: o mesmo modelo *simples* e o mesmo *sequencial* em todos eles. Qual modelo concreto cada tipo usa é decisão do passo 4 do [plano](plano.md); o TFT (Lim et al. 2021) é a citação de fusão — [06](06-desenho-do-experimento.md) | — |
 | Split | rolling-origin, refit só com passado | `rolling_origin` |
 | Métricas | MAE, RMSE, MAPE **e** WIS/CRPS/cobertura | `src/forecast/README.md` |
@@ -61,8 +61,19 @@ modelo → as mesmas métricas.
 A janela pontuada é curta por uma razão que não se contorna: a série de busca
 congelada começa em 2020-01-26 e termina em 2024-12-29, e o desenho exige 104
 semanas de histórico antes da primeira previsão. Os conjuntos que usam busca só têm
-feature a partir de 2022-01-23, então têm 154 semanas pontuadas em vez de 157. A
+feature a partir de 2022-01-23, então têm **153** semanas pontuadas em vez de 157. A
 diferença entra declarada, não escondida.
+
+**Correção em 2026-11-30.** Aqui dizia 154, e a tabela acima dizia 157 como janela
+da grade. A conta antiga tomava 104 semanas de *série de busca*, disponíveis a partir
+de 2022-01-23, sem descontar a defasagem de uma semana da covariável. O avaliador
+exige 104 **pares** (caso da semana t, busca da semana t−1): o 104º par cai em
+2022-01-23, mas ali é a última semana de treino, e a primeira semana com previsão é
+2022-01-30. Medido nos parquets: 157 semanas nos três baselines sem busca e 153 nos
+dois com busca. Como a comparação exige todos os conjuntos nas mesmas semanas, a
+grade inteira sai sobre 153. Onde este arquivo diz 157 mais adiante, é a **janela
+própria** dos dois ingênuos, medida de 2022-01-02 em diante, e não a janela da
+comparação.
 
 ## Os conjuntos acumulados: o que entra em cada um
 
@@ -187,7 +198,7 @@ deixa o painel ir até 2026 e devolve 244 semanas pontuadas, não 157.
   indicador explícito de "sem notícia", para o modelo distinguir ausência de sinal
   de sinal neutro. Nacionalmente são ~3,6 artigos/semana; numa UF, a maioria das
   semanas fica em zero.
-- **Poder estatístico.** 157 semanas pontuadas é pouco para um teste pareado com
+- **Poder estatístico.** 153 semanas pontuadas é pouco para um teste pareado com
   correção para oito comparações, e o horizonte de 1 semana é onde o histórico
   sozinho explica quase tudo ([06](06-desenho-do-experimento.md), eixo 1). Um
   ganho pequeno pode não ser detectável, e isso entra como limitação declarada, não
@@ -209,7 +220,8 @@ deixa o painel ir até 2026 e devolve 244 semanas pontuadas, não 157.
       medido (ver "Riscos"). Log é decisão de modelo e pertence ao modelo.
 - [x] Escrever o baseline "sem texto" antes de qualquer representação — ele é a
       referência. **Medido:** persistência MAE **9.022** e naive sazonal **39.552**
-      casos/semana na janela do paper (157 semanas, 2022-01-02 a 2024-12-29), com
+      casos/semana na janela própria dos dois ingênuos (157 semanas, 2022-01-02 a
+      2024-12-29), com
       treino desde 2014; na janela longa de 2016–2024 (470 semanas), 4.358 e 23.618.
       A persistência é a referência que vale: em horizonte de 1 semana a curva é
       quase toda autocorrelação, e o naive sazonal paga 4,4× por ignorar a tendência
