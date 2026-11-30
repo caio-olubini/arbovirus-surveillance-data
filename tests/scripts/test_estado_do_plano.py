@@ -3,12 +3,17 @@
 O defeito caro deste script não é gritar demais — é o inverso, e é pior. Ele
 alimenta a skill que decide a semana, e a skill acredita nele. Um ✅ falso faz o
 plano declarar progresso que não houve, que é exatamente a mentira que este
-arquivo existe para impedir. Por isso a maior parte destes testes é sobre o que
-NÃO vira ✅: artefato ausente, token entre crases que nunca foi caminho, fatia
+arquivo existe para impedir. Por isso boa parte destes testes é sobre o que NÃO
+vira prova: artefato ausente, token entre crases que nunca foi caminho, passo
 que sumiu da contagem.
 
-O segundo defeito caro é o silêncio: um plano de 13 fatias lido como 5 fatias
-não produz erro nenhum, produz um relatório curto e confiante.
+O segundo defeito caro é o silêncio: um plano de 14 passos lido como 5 passos não
+produz erro nenhum, produz um relatório curto e confiante.
+
+O terceiro é a acusação falsa. Um relatório que diz "falta" de um arquivo que
+está lá ensina quem lê a ignorar o relatório inteiro — e aí a medição toda vira
+decoração. Os testes de nome sem pasta e de crase fora do `confirma:` existem por
+isso.
 """
 
 from __future__ import annotations
@@ -38,19 +43,28 @@ _spec.loader.exec_module(estado)
 
 # --- helpers -----------------------------------------------------------------
 
-PLANO = """# Plano de entrega
+PLANO = """# Plano de entrega — paper
 
 **Prazo:** 2027-02-19 (13 semanas).
+**Defesa:** 2027-03-19.
 
-## 5. As fatias
+## A lista
 
-| # | Fecha em | Fatia | Prova que fechou | Prosa |
-|---|---|---|---|---|
-| 1 | 2026-11-27 | A barra em WIS | `data/forecast/bar.parquet` | — |
-| 2 | 2026-12-04 | O harness único | `data/forecast/harness.parquet` | — |
-| 3 | 2026-12-11 | A nota escrita | `notes/nota.md` e a `frase solta` | Métodos |
+### Passo 0 — A barra em WIS · até 2026-11-21
 
-Depois da tabela vem prosa, e ela não é fatia.
+- [x] a barra em WIS — confirma: `data/forecast/bar.parquet`.
+      **Feito em 2026-11-20**, por você: a barra entrou
+
+### Passo 1 — O harness único · até 2026-11-27
+
+- [ ] o harness único — confirma: `data/forecast/harness.parquet`
+- [x] a nota escrita — confirma: `notes/nota.md` e a `frase solta`
+
+### Passo 2 — Meio período · meio período, até 2026-12-04
+
+- [ ] o conjunto `histórico` no modelo simples — confirma: `data/forecast/grid/historico__*_metrics.parquet`
+
+Depois do último passo vem prosa, e ela não é passo.
 """
 
 REGUA = """# Forecast evaluation
@@ -58,7 +72,7 @@ REGUA = """# Forecast evaluation
 | Stage | Entry point | Status |
 |---|---|---|
 | Target panel | `load_target` | **complete** |
-| Naive baselines | `python -m src.forecast` | **complete** |
+| Order pilot | `choose_order` | **implemented** |
 | "No text" model | — | next |
 
 ---
@@ -121,108 +135,245 @@ def _git(root: Path, *args: str) -> None:
     subprocess.run([*base, *args], cwd=root, check=True, capture_output=True)
 
 
-def _fatia(report: dict, numero: int) -> dict:
-    return next(f for f in report["fatias"] if f["numero"] == numero)
+def _passo(report: dict, numero: int) -> dict:
+    return next(p for p in report["passos"] if p["numero"] == numero)
 
 
-# --- o prazo -----------------------------------------------------------------
+def _item(report: dict, passo: int, indice: int) -> dict:
+    return _passo(report, passo)["itens"][indice]
 
 
-def test_o_prazo_vem_do_cabecalho_do_plano(tmp_path: Path) -> None:
+# --- o prazo e os dois marcos ------------------------------------------------
+
+
+def test_o_prazo_e_a_defesa_vem_do_cabecalho(tmp_path: Path) -> None:
     report = _report(_repo(tmp_path))
-    assert report["prazo"] == "2027-02-19"
-    assert report["dias_restantes"] == 91
+    assert report["entrega"] == "2027-02-19"
+    assert report["defesa"] == "2027-03-19"
+    assert report["dias_para_entrega"] == 91
+    assert report["dias_para_defesa"] == 119
 
 
-def test_a_semana_atual_e_a_primeira_que_ainda_nao_venceu(tmp_path: Path) -> None:
-    report = _report(_repo(tmp_path), hoje="2026-11-28")  # a fatia 1 venceu em 27/11
-    assert report["proxima_fatia"] == 2
-    assert report["semana"] == {"atual": 2, "total": 3}
+def test_um_plano_sem_defesa_declarada_nao_quebra(tmp_path: Path) -> None:
+    """O marco da defesa foi acrescentado depois. Plano antigo tem que continuar lendo."""
+    root = _repo(tmp_path)
+    _plano(root, PLANO.replace("**Defesa:** 2027-03-19.\n", ""))
+    report = _report(root)
+    assert report["defesa"] is None and report["dias_para_defesa"] is None
+    assert report["entrega"] == "2027-02-19"
 
 
-def test_fatia_fechada_nao_e_a_proxima(tmp_path: Path) -> None:
+# --- a leitura dos passos ----------------------------------------------------
+
+
+def test_todos_os_passos_sao_lidos(tmp_path: Path) -> None:
+    """O silêncio é o defeito que não levanta erro: 3 passos lidos como 1 passa no teste do 1."""
+    report = _report(_repo(tmp_path))
+    assert [p["numero"] for p in report["passos"]] == [0, 1, 2]
+
+
+def test_a_data_e_a_contagem_de_itens_vem_do_cabecalho(tmp_path: Path) -> None:
+    passo = _passo(_report(_repo(tmp_path)), 1)
+    assert passo["vence"] == "2026-11-27"
+    assert passo["total"] == 2
+    assert passo["fechados"] == 1
+
+
+def test_a_nota_da_semana_de_meio_periodo_e_lida_e_a_data_nao_gruda_nela(tmp_path: Path) -> None:
+    passo = _passo(_report(_repo(tmp_path)), 2)
+    assert passo["nota"] == "meio período"
+    assert passo["vence"] == "2026-12-04"
+
+
+def test_prosa_depois_do_ultimo_passo_nao_vira_item(tmp_path: Path) -> None:
+    """A frase solta no fim do documento não é item de trabalho."""
+    passo = _passo(_report(_repo(tmp_path)), 2)
+    assert passo["total"] == 1
+
+
+def test_o_registro_de_fechamento_e_lido(tmp_path: Path) -> None:
+    item = _item(_report(_repo(tmp_path)), 0, 0)
+    assert item["feito_em"] == "2026-11-20"
+    assert item["marcado"] is True
+
+
+# --- fechado é o `[x]`, e não a medição --------------------------------------
+
+
+def test_o_passo_fechado_e_o_que_esta_marcado(tmp_path: Path) -> None:
+    """Artefato nenhum foi criado: o passo 0 fecha porque você marcou."""
+    passo = _passo(_report(_repo(tmp_path)), 0)
+    assert passo["acabou"] is True
+    assert passo["fechados"] == passo["total"] == 1
+
+
+def test_passo_marcado_nao_e_anunciado_como_proximo(tmp_path: Path) -> None:
     """O defeito que isto conserta apareceu no plano real.
 
-    A fatia 0 fechou um dia antes do prazo dela e continuou sendo anunciada como
-    "próxima" — o relatório mandava fazer o que já estava feito.
+    Um passo fechado um dia antes do prazo continuava sendo anunciado como
+    "próximo" — o relatório mandava fazer o que já estava feito.
     """
-    root = _repo(tmp_path)
-    _touch(root, "data/forecast/bar.parquet")  # a fatia 1 fecha; hoje é 2026-11-20
-    report = _report(root)
-    assert _fatia(report, 1)["status"] == "existe"
-    assert report["proxima_fatia"] == 2
+    assert _report(_repo(tmp_path))["proximo_passo"] == 1
+
+
+def test_passo_marcado_cuja_prova_sumiu_e_apontado(tmp_path: Path) -> None:
+    """A discordância que esta leitura existe para mostrar: marcado, e a prova não está lá."""
+    item = _item(_report(_repo(tmp_path)), 1, 1)  # marcado, confirma `notes/nota.md`
+    assert item["marcado"] is True
+    assert item["prova_ausente"] is True
+    assert item["falta"] == ["notes/nota.md"]
 
 
 # --- o que conta como prova --------------------------------------------------
 
 
-def test_artefato_que_existe_vira_existe(tmp_path: Path) -> None:
+def test_artefato_que_existe_e_encontrado(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _touch(root, "data/forecast/bar.parquet")
-    assert _fatia(_report(root), 1)["status"] == "existe"
+    _touch(root, "data/forecast/harness.parquet")
+    item = _item(_report(root), 1, 0)
+    assert item["existe"] == ["data/forecast/harness.parquet"]
+    assert item["medida"] == "existe"
 
 
-def test_artefato_ausente_vira_nao_existe_e_diz_qual_falta(tmp_path: Path) -> None:
-    fatia = _fatia(_report(_repo(tmp_path)), 2)
-    assert fatia["status"] == "não existe"
-    assert fatia["falta"] == ["data/forecast/harness.parquet"]
+def test_artefato_ausente_vira_falta_e_diz_qual(tmp_path: Path) -> None:
+    item = _item(_report(_repo(tmp_path)), 1, 0)
+    assert item["medida"] == "não existe"
+    assert item["falta"] == ["data/forecast/harness.parquet"]
 
 
 def test_glob_conta_como_existe_quando_ha_mais_de_um_arquivo(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _plano(root, PLANO.replace("`data/forecast/bar.parquet`", "`data/forecast/*.parquet`"))
-    _touch(root, "data/forecast/a.parquet", "data/forecast/b.parquet")
-    assert _fatia(_report(root), 1)["status"] == "existe"
+    _touch(
+        root,
+        "data/forecast/grid/historico__gb_metrics.parquet",
+        "data/forecast/grid/historico__nn_metrics.parquet",
+    )
+    item = _item(_report(root), 2, 0)
+    assert item["medida"] == "existe"
+    assert item["existe"] == ["data/forecast/grid/historico__*_metrics.parquet"]
 
 
-def test_crase_que_nao_e_caminho_nao_vira_falta(tmp_path: Path) -> None:
-    """`frase solta` é markdown, não arquivo. Acusar falta disso ensina a ignorar o relatório."""
+def test_crase_que_nao_e_caminho_nao_vira_prova_nem_falta(tmp_path: Path) -> None:
+    """`git status` é markdown, não arquivo. Acusar falta disso ensina a ignorar o relatório."""
+    root = _repo(tmp_path)
+    _plano(
+        root,
+        PLANO.replace(
+            "confirma: `data/forecast/harness.parquet`",
+            "confirma: esses caminhos fora do `git status`",
+        ),
+    )
+    item = _item(_report(root), 1, 0)
+    assert item["provas"] == []
+    assert item["falta"] == []
+
+
+def test_nome_de_conjunto_entre_crases_nao_vira_prova(tmp_path: Path) -> None:
+    """`histórico` é o nome de um conjunto de features. Procurá-lo no disco acusaria falta de um arquivo que nunca existiu."""
+    item = _item(_report(_repo(tmp_path)), 2, 0)
+    assert item["provas"] == ["data/forecast/grid/historico__*_metrics.parquet"]
+
+
+def test_caminho_fora_do_confirma_conta_como_prova(tmp_path: Path) -> None:
+    """O item que diz onde o manuscrito fica nomeia o artefato antes do `confirma:`."""
+    root = _repo(tmp_path)
+    _plano(
+        root,
+        PLANO.replace(
+            "- [ ] o harness único — confirma: `data/forecast/harness.parquet`",
+            "- [ ] o manuscrito em `texts/multimodal_forecasting.md`",
+        ),
+    )
+    item = _item(_report(root), 1, 0)
+    assert item["provas"] == ["texts/multimodal_forecasting.md"]
+    assert item["falta"] == ["texts/multimodal_forecasting.md"]
+
+
+def test_nome_sem_pasta_e_procurado_em_qualquer_pasta(tmp_path: Path) -> None:
+    """O plano escreve `00-protocolo-comparacao.md` sem a pasta. Acusar falta disso seria falso."""
+    root = _repo(tmp_path)
+    _plano(
+        root,
+        PLANO.replace(
+            "confirma: `notes/nota.md` e a `frase solta`", "confirma: `nota.md` aceito"
+        ),
+    )
+    _touch(root, "notes/nota.md")
+    item = _item(_report(root), 1, 1)
+    assert item["medida"] == "existe"
+    assert item["falta"] == []
+
+
+def test_a_crase_com_espaco_ao_lado_do_caminho_nao_conta(tmp_path: Path) -> None:
+    """`frase solta` vem na mesma confirmação que `notes/nota.md`, e não é prova."""
     root = _repo(tmp_path)
     _touch(root, "notes/nota.md")
-    fatia = _fatia(_report(root), 3)
-    assert fatia["existe"] == ["notes/nota.md"]
-    assert fatia["falta"] == []
-    assert fatia["status"] == "existe"
+    item = _item(_report(root), 1, 1)
+    assert item["provas"] == ["notes/nota.md"]
+    assert item["medida"] == "existe"
 
 
-def test_prova_parcial_e_parcial_e_nao_existe(tmp_path: Path) -> None:
+def test_uma_prova_sim_e_outra_nao_vira_parcial(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _plano(root, PLANO.replace("`data/forecast/bar.parquet`", "`notes/nota.md` `data/forecast/bar.parquet`"))
+    _plano(
+        root,
+        PLANO.replace(
+            "confirma: `data/forecast/harness.parquet`",
+            "confirma: `notes/nota.md` e `data/forecast/harness.parquet`",
+        ),
+    )
     _touch(root, "notes/nota.md")
-    assert _fatia(_report(root), 1)["status"] == "parcial"
+    item = _item(_report(root), 1, 0)
+    assert item["medida"] == "parcial"
+    assert item["falta"] == ["data/forecast/harness.parquet"]
+
+
+def test_item_sem_confirma_nao_tem_prova_e_nao_e_falta(tmp_path: Path) -> None:
+    """Metade do plano é escrita, e escrever ainda não tem artefato. Isso é declarado, não acusado."""
+    root = _repo(tmp_path)
+    _plano(
+        root,
+        PLANO.replace(
+            "- [ ] o harness único — confirma: `data/forecast/harness.parquet`",
+            "- [ ] Trabalho relacionado: juntar as quatro famílias",
+        ),
+    )
+    item = _item(_report(root), 1, 0)
+    assert item["provas"] == []
+    assert item["medida"] == "sem prova declarada"
 
 
 # --- existir não basta: o artefato precisa estar no git -----------------------
 
 
-def test_artefato_no_disco_e_fora_do_git_nao_fecha_a_fatia(tmp_path: Path) -> None:
-    """O caso que criou esta regra: a semana 0 do plano real É colocar no git.
+def test_artefato_no_disco_e_fora_do_git_nao_conta_como_no_lugar(tmp_path: Path) -> None:
+    """O caso que criou esta regra: o passo 0 do plano real É colocar no git.
 
-    Com ✅ por existência, ela apareceria pronta no dia em que nasceu, listando
+    Com ✅ por existência, ele apareceria pronto no dia em que nasceu, listando
     como prova exatamente os arquivos que ainda estão fora do git — e o relatório
     diria "ficou pronto" e "está em risco" na mesma linha.
     """
     if shutil.which("git") is None:
         pytest.skip("sem git não há o que medir")
     root = _repo(tmp_path)
-    _touch(root, "data/forecast/bar.parquet")
+    _touch(root, "data/forecast/harness.parquet")
     _git(root, "init", "-q")
 
-    fatia = _fatia(_report(root), 1)
-    assert fatia["status"] == "no disco, fora do git"
-    assert fatia["nao_commitado"] == ["data/forecast/bar.parquet"]
+    item = _item(_report(root), 1, 0)
+    assert item["medida"] == "no disco, fora do git"
+    assert item["nao_commitado"] == ["data/forecast/harness.parquet"]
 
 
-def test_artefato_no_git_fecha_a_fatia(tmp_path: Path) -> None:
+def test_artefato_no_git_esta_no_lugar(tmp_path: Path) -> None:
     if shutil.which("git") is None:
         pytest.skip("sem git não há o que medir")
     root = _repo(tmp_path)
-    _touch(root, "data/forecast/bar.parquet")
+    _touch(root, "data/forecast/harness.parquet")
     _git(root, "init", "-q")
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "coloca no git")
 
-    assert _fatia(_report(root), 1)["status"] == "existe"
+    assert _item(_report(root), 1, 0)["medida"] == "existe"
 
 
 # --- o marcador: existir não é o mesmo que dizer ---------------------------------
@@ -230,48 +381,50 @@ def test_artefato_no_git_fecha_a_fatia(tmp_path: Path) -> None:
 
 def test_marcador_presente_vira_existe(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _plano(root, PLANO.replace("`data/forecast/bar.parquet`", "`notes/nota.md#WIS`"))
+    _plano(root, PLANO.replace("`data/forecast/harness.parquet`", "`notes/nota.md#WIS`"))
     (root / "notes" / "nota.md").write_text("a barra agora é WIS", encoding="utf-8")
-    assert _fatia(_report(root), 1)["status"] == "existe"
+    assert _item(_report(root), 1, 0)["medida"] == "existe"
 
 
-def test_arquivo_que_existe_sem_o_marcador_vira_nao_existe(tmp_path: Path) -> None:
-    """É o defeito que o marcador veio consertar: documento velho contando como fatia fechada."""
+def test_arquivo_que_existe_sem_o_marcador_nao_esta_no_lugar(tmp_path: Path) -> None:
+    """É o defeito que o marcador veio consertar: documento velho contando como prova."""
     root = _repo(tmp_path)
-    _plano(root, PLANO.replace("`data/forecast/bar.parquet`", "`notes/nota.md#WIS`"))
+    _plano(root, PLANO.replace("`data/forecast/harness.parquet`", "`notes/nota.md#WIS`"))
     (root / "notes" / "nota.md").write_text("ainda fala em MAE", encoding="utf-8")
-    fatia = _fatia(_report(root), 1)
-    assert fatia["status"] == "não existe"
-    assert fatia["falta"] == ["notes/nota.md#WIS"]
+    item = _item(_report(root), 1, 0)
+    assert item["medida"] == "não existe"
+    assert item["falta"] == ["notes/nota.md#WIS"]
 
 
 def test_marcador_em_arquivo_binario_nao_quebra(tmp_path: Path) -> None:
     """`.parquet` não é texto. Procurar marcador nele tem que devolver não, não estourar."""
     root = _repo(tmp_path)
-    _plano(root, PLANO.replace("`data/forecast/bar.parquet`", "`data/forecast/bar.parquet#WIS`"))
+    _plano(
+        root,
+        PLANO.replace("`data/forecast/harness.parquet`", "`data/forecast/bar.parquet#WIS`"),
+    )
     alvo = root / "data" / "forecast" / "bar.parquet"
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_bytes(b"\x00\x01\x02\xff\xfe")
-    assert _fatia(_report(root), 1)["status"] == "não existe"
+    assert _item(_report(root), 1, 0)["medida"] == "não existe"
 
 
-# --- o silêncio, que é o defeito que não levanta erro ------------------------
+# --- o atraso: a data do passo contra hoje ------------------------------------
 
 
-def test_nenhuma_fatia_e_silenciosamente_perdida(tmp_path: Path) -> None:
-    report = _report(_repo(tmp_path))
-    assert [f["numero"] for f in report["fatias"]] == [1, 2, 3]
+def test_o_atraso_conta_dias_desde_o_vencimento(tmp_path: Path) -> None:
+    report = _report(_repo(tmp_path), hoje="2026-11-30")  # o passo 1 venceu em 27/11
+    assert _passo(report, 1)["atraso_dias"] == 3
+    assert report["atrasados"] == [{"numero": 1, "dias": 3}]
 
 
-def test_prosa_depois_da_tabela_nao_vira_fatia(tmp_path: Path) -> None:
-    """Uma linha de prosa com pipe no meio não pode entrar como linha de tabela."""
-    root = _repo(tmp_path)
-    plano = (root / "notes" / "plano.md").read_text(encoding="utf-8")
-    (root / "notes" / "plano.md").write_text(
-        plano + "\n| 9 | 2027-01-01 | fatia de mentira | `x` | — |\n", encoding="utf-8"
-    )
-    # a linha está DEPOIS do fim da tabela, então não conta
-    assert [f["numero"] for f in _report(root)["fatias"]] == [1, 2, 3]
+def test_o_passo_fechado_nao_conta_atraso(tmp_path: Path) -> None:
+    """O passo 0 venceu em 21/11 e está marcado. Data vencida não é atraso de quem fechou."""
+    assert _passo(_report(_repo(tmp_path), hoje="2026-11-30"), 0)["atraso_dias"] == 0
+
+
+def test_o_passo_que_ainda_nao_venceu_nao_conta_atraso(tmp_path: Path) -> None:
+    assert _passo(_report(_repo(tmp_path), hoje="2026-11-30"), 2)["atraso_dias"] == 0
 
 
 # --- as outras medições ------------------------------------------------------
@@ -279,11 +432,17 @@ def test_prosa_depois_da_tabela_nao_vira_fatia(tmp_path: Path) -> None:
 
 def test_a_regua_le_a_palavra_e_nao_so_o_emoji(tmp_path: Path) -> None:
     regua = _report(_repo(tmp_path))["regua"]
-    assert regua == [
-        {"estagio": "Target panel", "estado": "✅"},
-        {"estagio": "Naive baselines", "estado": "✅"},
-        {"estagio": '"No text" model', "estado": "⬜"},
+    assert [(r["estagio"], r["estado"]) for r in regua] == [
+        ("Target panel", "✅"),
+        ("Order pilot", "✅"),
+        ('"No text" model', "⬜"),
     ]
+
+
+def test_o_estagio_construido_mas_nao_ratificado_mantem_a_palavra(tmp_path: Path) -> None:
+    """`implemented` não é `complete`. Os dois marcam, e a palavra crua fica ao lado."""
+    pilot = next(r for r in _report(_repo(tmp_path))["regua"] if r["estagio"] == "Order pilot")
+    assert pilot["palavra"] == "implemented"
 
 
 def test_a_segunda_tabela_do_documento_nao_vira_estagio(tmp_path: Path) -> None:
@@ -321,18 +480,22 @@ def test_produto_ausente_nao_quebra_a_medicao(tmp_path: Path) -> None:
 # --- a leitura e o formato ---------------------------------------------------
 
 
-def test_o_render_sai_e_aponta_a_proxima_fatia(tmp_path: Path) -> None:
+def test_o_render_sai_e_aponta_o_proximo_passo(tmp_path: Path) -> None:
     texto = estado.render(_report(_repo(tmp_path)))
     assert "PLANO — notes/plano.md" in texto
-    assert "próxima fatia: 1" in texto
+    assert "próximo passo: 1" in texto
     assert "AVALIADOR (src/forecast/README.md)" in texto
 
 
-def test_o_render_conta_as_fatias_por_estado(tmp_path: Path) -> None:
-    """A visão macro: quantas fecharam, quantas faltam. Sem isso a leitura é fatia a fatia."""
-    root = _repo(tmp_path)
-    _touch(root, "data/forecast/bar.parquet")
-    texto = estado.render(_report(root))
-    assert "fechadas: 1" in texto
-    assert "não começaram: 2" in texto
-    assert "pela metade" not in texto
+def test_o_render_diz_o_que_esta_fechado_e_o_que_atrasou(tmp_path: Path) -> None:
+    """A visão macro: quantos passos fecharam, e qual venceu sem fechar."""
+    texto = estado.render(_report(_repo(tmp_path), hoje="2026-11-30"))
+    assert "1 de 3 passos fechados" in texto
+    assert "venceu há 3 dias" in texto
+
+
+def test_o_render_separa_marcado_de_provado(tmp_path: Path) -> None:
+    """Um item marcado cuja prova não está no disco tem que aparecer como tal."""
+    texto = estado.render(_report(_repo(tmp_path)))
+    assert "marcado, e a prova não está no lugar" in texto
+    assert "notes/nota.md" in texto

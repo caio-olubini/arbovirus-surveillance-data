@@ -2,11 +2,13 @@
 
 **O que fica pronto:** um paper. O programa não exige dissertação.
 **Prazo:** 2027-02-19, 13 semanas a partir de 2026-11-20.
+**Defesa:** 2027-03-19.
 **Pronto quer dizer:** manuscrito pronto para submeter. Escolher a revista,
 formatar e submeter ficam fora dessas 13 semanas.
 **Tempo:** cerca de 12 h por semana, em 2 ou 3 sessões. As semanas 5 e 6 caem no
 Natal e no Ano Novo, então contam meio período.
-**Versão desta lista:** 2026-11-20.
+**Versão desta lista:** 2026-11-30 — a defesa entrou como segundo marco, e nenhuma
+data de passo mudou.
 
 ## Como esta lista funciona
 

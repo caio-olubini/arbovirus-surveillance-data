@@ -2,7 +2,7 @@
 name: plano-entrega
 description: >-
   Maintains the ARBOILI delivery plan in `notes/plano.md`: the deadline, the
-  order of work, the weekly slices, the cut points. Revise mode runs the weekly
+  order of work, the weekly steps, the cut points. Revise mode runs the weekly
   loop — measures the real repository state with `scripts/estado_do_plano.py`,
   compares it against the plan, reports what moved and what slipped, and proposes
   the next slice with its verifiable done-criterion. Replan mode rewrites the
@@ -55,7 +55,7 @@ O ciclo semanal. É o modo padrão.
 
 1. **Meça.** Rode o script. Não substitua esta etapa por leitura de arquivos: o
    valor dele é ser a mesma medição toda semana.
-2. **Leia o plano** (`notes/plano.md`) inteiro — a tabela sozinha não basta.
+2. **Leia o plano** (`notes/plano.md`) inteiro — a lista sozinha não basta.
 3. **Compare e relate**, nesta ordem:
    - **A entrega da semana passada ficou pronta?** E ficou pronta mesmo: o
      artefato existe **e** o número dentro dele é o que a entrega prometia?
@@ -82,7 +82,7 @@ Quando uma decisão é tomada — a lista de modelos ficou definida, o prazo mud
 ponto de corte disparou, uma frente mudou de escopo.
 
 1. Meça do mesmo jeito.
-2. **Reescreva a estrutura**, além da tabela: a ordem de dependências, o que fica
+2. **Reescreva a estrutura**, além da lista: a ordem de dependências, o que fica
    de fora, a lista de entregas e os pontos de corte.
 3. **Toda data que muda, muda com motivo escrito.** Uma data que se move sem
    motivo faz quem lê parar de confiar no plano e voltar a confiar na memória, que
@@ -92,33 +92,40 @@ ponto de corte disparou, uma frente mudou de escopo.
 
 ## Formato do plano
 
-**O plano em vigor não tem essa tabela.** Desde 2026-11-20 `notes/plano.md` é uma
-lista de passos preenchida à mão, com a confirmação de cada passo escrita na própria
-linha (`confirma: caminho` ou `caminho#palavra`). O script que mede o plano
-(`scripts/estado_do_plano.py`) lê avaliador, literatura e produtos normalmente, mas
-procura as fatias numa tabela de colunas fixas que não existe mais — por isso a
-seção FATIAS sai vazia e ele reporta `semana 0 de 0`. Isso é um descompasso
-conhecido, não uma medida do plano.
+O plano é uma lista de passos preenchida à mão, e `scripts/estado_do_plano.py` lê
+esse formato:
 
-A tabela abaixo é o formato que o leitor de fatias entende. Se uma reorganização
-voltar a usar fatias medidas, é esta a forma; enquanto não voltar, não invente a
-tabela só para a medição ter o que ler. Não existe teste no repositório que guarde
-o formato do plano real — os testes de `scripts/estado_do_plano.py` montam planos
-sintéticos em `tmp_path`.
+    ### Passo 3 — Os quatro baselines que faltam · até 2026-12-11
 
-| # | Fecha em | Fatia | Prova que fechou | Prosa |
-|---|---|---|---|---|
+    - [x] SARIMA e SARIMAX com busca — confirma: `data/forecast/baselines/*.parquet`.
+          **Feito em 2026-11-29**, por você: os dois sobre a ordem congelada.
 
-- **`Fecha em`** — data absoluta `AAAA-MM-DD`. A semana é a unidade de trabalho; a
-  data é o que torna a semana conferível.
-- **`Prova que fechou`** — o caminho do artefato, entre crases. **Só caminho**: um
-  trecho entre crases com espaço é ignorado pela medição, por escolha, para que
-  prosa entre crases não vire uma falta. Aceita glob
-  (`data/forecast/*metrics.parquet`).
-- **`Prosa`** — a seção de texto escrita naquela semana. O plano busca **uma seção
-  por semana**: com 12 h por semana, escrever é metade do trabalho, e escrever tudo
-  no fim perde a voz. Fica vazia só nas semanas de arrumação e nas de meio período,
-  e o plano diz quais são.
+- **O cabeçalho** — `### Passo N — título · até AAAA-MM-DD`. A data é absoluta, e a
+  semana é a unidade de trabalho, então a data é o que torna a semana conferível. O
+  que vier entre o título e o `até` é nota da semana e sai entre parênteses na
+  leitura (`· meio período, até 2026-12-25`).
+- **Os itens** — as linhas `- [ ]` e `- [x]` abaixo do cabeçalho, cada uma
+  continuando nas linhas indentadas. Quem fecha o passo é o `[x]`, e só ele: um
+  passo com todos os itens marcados aparece como fechado mesmo que nenhum artefato
+  exista. É o que se quer, porque o status é seu.
+- **`confirma:`** — a prova declarada. Aceita `caminho`, `caminho#palavra` e glob.
+  Só o trecho entre crases sem espaço conta como caminho, para que prosa entre
+  crases não vire uma falta. Nome sem pasta (`00-protocolo-comparacao.md`) é
+  procurado pelo nome em qualquer pasta do repositório. Item sem `confirma:`, ou
+  com um `confirma:` que não traga caminho, sai como sem prova — e a leitura mostra
+  a frase que você escreveu ali em vez de adivinhar o arquivo.
+- **`**Feito em AAAA-MM-DD**`** — o registro do fechamento. É o que permite comparar
+  quando o passo fechou com a data que ele prometia.
+
+Escrever é metade do trabalho, e por isso os itens de escrita entram na lista como
+itens, com a data do passo. Onde existe um artefato — `texts/<seção>.md`,
+`caminho#marcador` — ele é a prova; onde não existe, o item sai como sem prova, e
+isso é uma medida, não uma falha.
+
+A leitura separa **fechado** de **provado**, e as duas discordam de propósito: um
+item marcado cuja prova não está no disco, e uma prova no lugar certo sem marca,
+aparecem como tal. Sem a separação, o relatório diria "ficou pronto" e "está em
+risco" na mesma linha.
 
 ### O marcador de prova
 
@@ -130,15 +137,15 @@ Antes de escrever um marcador no plano, confira que ele não existe no alvo:
 grep -ci -- "comparados" notes/00-protocolo-comparacao.md   # tem que dar 0
 ```
 
-Um marcador que já está no documento fecha a entrega no dia em que ela nasce, e a
+Um marcador que já está no documento fecha o item no dia em que ele nasce, e a
 medição inteira perde o sentido. O mesmo cuidado vale para um artefato que já
 existe: prova que já era verdadeira não mede nada.
 
-**Prova que está no disco e fora do git não fecha a entrega.** Ela aparece como ⚠️,
-e a semana 0 de um plano costuma ser isso: colocar no git o que já
-existe.
+**Prova que está no disco e fora do git não conta como provada.** Ela aparece como
+`no disco, fora do git`, e o passo 0 de um plano costuma ser isso: colocar no git
+o que já existe.
 
-Fora da tabela, o plano carrega: prazo, tempo disponível, a pergunta do paper, o
+Além da lista, o plano carrega: prazo, tempo disponível, a pergunta do paper, o
 desenho do experimento, a regra de comparação, o que fica de fora, a ordem de
 dependências e os pontos de corte.
 
