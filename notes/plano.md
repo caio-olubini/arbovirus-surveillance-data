@@ -145,6 +145,13 @@ data de passo mudou.
 - [ ] artefatos depositados — confirma:
       `texts/multimodal_forecasting.md#Disponibilidade`
 
+### Passo 14 — A defesa · até 2027-03-19
+
+Marco posterior à entrega do manuscrito, e por isso fora das 13 semanas.
+
+- [ ] proposta de defesa escrita — confirma:
+      [`defense_proposal.md`](../defense_proposal.md)
+
 ## O que já existe no disco, medido
 
 Existir não é estar pronto: esta tabela é inventário, não status.
@@ -192,8 +199,17 @@ a frase que resume cada decisão, porque cada passo da lista depende delas.
 **Recorte do calendário.** A série de busca congelada vai de 2020-01-26 a
 2024-12-29 e o alvo vai até 2026. Com 104 semanas mínimas de treino, a grade só é
 avaliável onde as fontes coexistem: de **2022-01-02 a 2024-12-29**, 157 semanas
-pontuadas, e 154 nos conjuntos que usam busca. Como a comparação exige todos os
-conjuntos nas mesmas semanas, a janela curta da busca vale para os outros também.
+pontuadas, e **153** nos conjuntos que usam busca, de 2022-01-30 a 2024-12-29.
+Como a comparação exige todos os conjuntos nas mesmas semanas, a janela curta da
+busca vale para os outros também, e a grade inteira sai sobre 153 semanas.
+
+**Correção em 2026-11-30, sobre a janela da busca.** Esta seção dizia 154. O
+número vinha de contar 104 semanas de *série de busca*, que existem a partir de
+2022-01-23, sem descontar a defasagem de uma semana da covariável. O avaliador
+exige 104 **pares** (caso da semana t, busca da semana t−1): o 104º par cai em
+2022-01-23, mas ali é a última semana de *treino*, e a primeira semana com
+previsão é 2022-01-30. Medido nos parquets: 157 semanas nos três baselines sem
+busca e 153 nos dois com busca. O protocolo 00 ainda projeta 154.
 
 ## Fora de escopo, declarado como trabalho futuro
 
@@ -236,9 +252,10 @@ Cada um decide de antemão o que sai do escopo, na data em que a decisão import
   a linha do Brasil.
 - **Contagem acumulada.** Só 24% dos artigos declaram número de casos, e é número
   acumulado, não semanal.
-- **Poder estatístico.** 157 semanas pontuadas, 154 nos conjuntos com busca, para
-  oito comparações pareadas com correção. Um ganho pequeno pode não ser
-  detectável, e isso é limitação declarada, não desculpa depois do resultado.
+- **Poder estatístico.** A grade inteira é pontuada em 153 semanas, a janela dos
+  conjuntos com busca, para oito comparações pareadas com correção. Um ganho
+  pequeno pode não ser detectável, e isso é limitação declarada, não desculpa
+  depois do resultado.
 - **Nenhum checkpoint externo.** O acompanhamento é de pouca interação; o que
   substitui é a revisão adversarial do passo 12.
 
