@@ -50,6 +50,12 @@ tables, on every pass 1.
 - No sentence-initial "Importantly,", "Notably,", "Interestingly,".
 - No announcing the announcement: never "We first describe X and then Y",
   just describe X.
+- No sentence that counts the paper's own choices and announces that they are
+  declared: "Two choices are narrower than the standard in the field, and both
+  are declared: the evaluation is retrospective, and the horizon is one week."
+  State the choices; the count, the label and the colon are scaffolding, and
+  the sentence credits the paper for honesty rather than reporting anything.
+  A conservatism wider than the field's is stated as a fact about the field.
 - The only allowed self-reference is the conventional pivot "Here we" in an
   abstract or the last paragraph of an Introduction, once.
 

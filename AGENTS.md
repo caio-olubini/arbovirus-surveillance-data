@@ -41,6 +41,13 @@ every document must stand on its own without the conversation that produced it.
   - **Meta-commentary about the document.** "Este arquivo fixa…", "é preciso dizer
     qual se está usando", "a palavra exata não aparece aqui de propósito". Say the
     content; the reader does not need the file narrating its own design.
+  - **Counting the paper's own choices and calling them declared.** "Two choices
+    are narrower than the standard in the field, and both are declared: the
+    evaluation is retrospective, and the horizon is one week." The count, the
+    label and the colon are scaffolding around two facts, and the sentence
+    credits the paper for honesty instead of saying anything. Write the two
+    facts. Where a choice is more conservative than the field's, say so as a
+    fact about the field, not as a virtue of the text.
   - **Verdicts and praise nobody asked for.** "o mais próximo de nós", "a lacuna é
     nossa", "o mais acurado da linha". Report what the source did. Keep the
     judgement only where a claim in the paper depends on it.
