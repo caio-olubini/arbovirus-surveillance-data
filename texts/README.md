@@ -20,3 +20,10 @@ disk, say so and still describe the intended pipeline from `config.yml` and
 the relevant README or R script. `news_embeddings.md` is the one text whose
 citations come from outside the repository; each was resolved through the
 Crossref or arXiv API before it was written, and none is carried from memory.
+
+A section may carry a companion `<section>.decisoes.md`: the record of the
+arguments the author ratified in it, one entry per argument, with the options
+that existed, the cost of each, the reason, and the commit the choice was given
+against. That file is Portuguese and append-only; the section stays English. The
+`decisoes-do-texto` skill maintains it, and a section whose arguments all sit at
+`aberta` there is text no one has signed.
