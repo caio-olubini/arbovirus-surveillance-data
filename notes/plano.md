@@ -7,8 +7,9 @@
 formatar e submeter ficam fora dessas 13 semanas.
 **Tempo:** cerca de 12 h por semana, em 2 ou 3 sessões. As semanas 5 e 6 caem no
 Natal e no Ano Novo, então contam meio período.
-**Versão desta lista:** 2026-11-30 — a defesa entrou como segundo marco, e nenhuma
-data de passo mudou.
+**Versão desta lista:** 2026-12-08 — a introdução fechou e o passo 3 com ela;
+nenhuma data de passo mudou. A versão anterior era de 2026-11-30, quando a defesa
+entrou como segundo marco.
 
 ## Como esta lista funciona
 
@@ -75,7 +76,11 @@ data de passo mudou.
       parquet. **Feito em 2026-11-29**, por você: não medido; entra como citação
       do sistema original no texto do artigo, e o desvio está registrado na seção
       "O alcance desta comparação", do notebook
-- [ ] Introdução escrita
+- [x] Introdução escrita — confirma:
+      [`texts/introduction.md`](../texts/introduction.md).
+      **Feito em 2026-12-08**, por você: escrita e revisada argumento por
+      argumento, com o registro das escolhas em
+      [`texts/introduction.decisoes.md`](../texts/introduction.decisoes.md)
 
 ### Passo 4 — Só histórico, nos dois tipos de modelo · até 2026-12-18
 
