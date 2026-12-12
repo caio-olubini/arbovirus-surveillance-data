@@ -7,9 +7,10 @@
 formatar e submeter ficam fora dessas 13 semanas.
 **Tempo:** cerca de 12 h por semana, em 2 ou 3 sessões. As semanas 5 e 6 caem no
 Natal e no Ano Novo, então contam meio período.
-**Versão desta lista:** 2026-12-08 — a introdução fechou e o passo 3 com ela;
-nenhuma data de passo mudou. A versão anterior era de 2026-11-30, quando a defesa
-entrou como segundo marco.
+**Versão desta lista:** 2026-12-11 — a regra de decisão passou a ter uma família
+primária pré-declarada, e o resumo do item 1 foi corrigido para bater com o
+[protocolo 00](00-protocolo-comparacao.md); nenhuma data de passo mudou. A versão
+anterior era de 2026-12-08, quando a introdução fechou e o passo 3 com ela.
 
 ## Como esta lista funciona
 
@@ -179,8 +180,9 @@ As regras completas estão no [protocolo 00](00-protocolo-comparacao.md); aqui f
 a frase que resume cada decisão, porque cada passo da lista depende delas.
 
 1. **O resultado são os ganhos entre conjuntos consecutivos, não uma manchete** —
-   `+ clima − histórico`, `+ busca − + clima`, `+ texto − + busca`, e cada ganho
-   precisa aparecer nos dois tipos de modelo.
+   `+ clima − histórico`, `+ busca − + clima`, `+ texto − + busca`. Cada ganho é
+   reportado **em cada tipo de modelo, separadamente**; a concordância entre os
+   dois é evidência, não condição.
 2. **Tipo de modelo:** dois, *simples* (gradient boosting ou regressão) e
    *sequencial* (rede neural). Com um só, um ganho da rede não distingue *a
    feature ajudou* de *a arquitetura é melhor*.
@@ -192,9 +194,13 @@ a frase que resume cada decisão, porque cada passo da lista depende delas.
    medido e reportado à parte.
 6. **Métrica principal: WIS/CRPS**, que pontua a distribuição; MAE ao lado.
 7. **Regra de decisão:** o conjunto `+ texto` é comparado com dois resultados — o
-   conjunto anterior e o ensemble sem texto. São **oito comparações** na correção
-   para comparações múltiplas. O que o artigo reporta é o ganho medido, com a
-   incerteza, e a discussão do que ele indica — não um conjunto declarado vencedor.
+   conjunto anterior e o ensemble sem texto. São **oito comparações**, em duas
+   famílias declaradas antes da medição: a **primária** é `+ texto` contra o
+   ensemble sem texto, nos dois tipos de modelo (duas comparações); a **secundária**
+   são os três ganhos entre conjuntos consecutivos, em cada tipo de modelo (seis). A
+   correção é aplicada dentro de cada família. O que o artigo reporta é o ganho
+   medido, com a incerteza, e a discussão do que ele indica — não um conjunto
+   declarado vencedor.
 8. **A ablação sem texto é o conjunto `+ busca`**, não o `histórico`.
 9. **Uma ou duas codificadoras de embedding na grade**; as outras variam como
    robustez declarada.
@@ -259,9 +265,10 @@ Cada um decide de antemão o que sai do escopo, na data em que a decisão import
 - **Contagem acumulada.** Só 24% dos artigos declaram número de casos, e é número
   acumulado, não semanal.
 - **Poder estatístico.** A grade inteira é pontuada em 153 semanas, a janela dos
-  conjuntos com busca, para oito comparações pareadas com correção. Um ganho
-  pequeno pode não ser detectável, e isso é limitação declarada, não desculpa
-  depois do resultado.
+  conjuntos com busca, para oito comparações pareadas com correção. A família
+  primária pré-declarada (duas comparações) protege a pergunta do artigo; na
+  secundária (seis), um ganho pequeno pode não ser detectável. Isso é limitação
+  declarada, não desculpa depois do resultado.
 - **Nenhum checkpoint externo.** O acompanhamento é de pouca interação; o que
   substitui é a revisão adversarial do passo 12.
 

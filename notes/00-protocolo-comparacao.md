@@ -1,6 +1,7 @@
 # 00 — Protocolo de comparação das features
 
-**Estado:** rascunho — criado em 2026-10-07, revisado em 2026-11-21
+**Estado:** rascunho — criado em 2026-10-07, revisado em 2026-11-21 e em
+2026-12-11
 
 ## Por que este arquivo existe
 
@@ -40,6 +41,27 @@ aqui escritas de outro jeito:
    medido, porque a literatura da linha trabalha em 1–4 semanas e um desenho só de
    1 semana seria o mais estreito do campo ([06](06-desenho-do-experimento.md),
    eixo 1).
+
+## Revisão — 2026-12-11: a regra de decisão ganha uma família primária
+
+A revisão veio de uma pergunta de desenho: dois tipos de modelo é um bom desenho, ou
+formalismo? Duas coisas mudaram.
+
+1. **As comparações continuam separadas, e a concordância entre os dois tipos de
+   modelo é evidência, não porteira.** O [plano](plano.md) resumia esta decisão
+   dizendo que "cada ganho precisa aparecer nos dois tipos de modelo", e isso é uma
+   conjunção: um ganho medido só no modelo sequencial viraria nada. Esta seção sempre
+   disse o contrário, seis comparações testadas por si. **Fica a versão daqui**, e o
+   resumo do plano foi corrigido junto. Motivo: exigir o efeito em duas medições
+   correlacionadas dobra o tamanho de efeito necessário para o mesmo poder, e
+   suprimiria um ganho positivo como se fosse ausência de ganho — o oposto do que a
+   seção "O que o paper faz com esses números" promete.
+
+2. **A comparação primária é pré-declarada.** Ela é o conjunto `+ texto` contra o
+   **ensemble sem texto**, nos dois tipos de modelo. É a pergunta do artigo e a mais
+   difícil das duas comparações que o conjunto de texto enfrenta. As demais ficam
+   como família secundária, reportadas do mesmo jeito. Pré-declarar devolve poder ao
+   que o artigo afirma: a família primária tem duas comparações, não oito.
 
 ## Condições fixas (não podem variar entre os conjuntos)
 
@@ -91,19 +113,38 @@ Dois tipos de modelo — *simples* (gradient boosting ou regressão sobre tabela
 `+busca − +clima`, `+texto − +busca`. Não existe "o ganho da notícia" em número
 único, e um paper que reporte um só não mostra de onde o número saiu.
 
-**São oito comparações pareadas**, e todas entram na correção para comparações
-múltiplas: seis entre conjuntos consecutivos (três níveis × dois tipos de modelo) e
-duas do conjunto `+ texto` contra o **ensemble sem texto**. O conjunto de texto é
-comparado com os dois — o conjunto anterior e a média de tudo que não usa texto —,
-porque em horizonte curto a média de vários modelos é um número difícil de superar
-(Johansson 2019; Wu 2025), e um ganho medido apenas contra o conjunto anterior pode
-vir do texto compensando um modelo mal ajustado, não da informação que ele carrega.
+**Cada ganho é reportado em cada tipo de modelo, separadamente**, com a incerteza das
+semanas em que foi medido. A concordância entre os dois tipos de modelo é evidência de
+que o ganho não é artefato de uma família de modelo, e entra na discussão como força
+do achado. Ela não é condição de validade: um ganho que aparece em um tipo só é um
+resultado a reportar e discutir.
+
+**São oito comparações pareadas**, em duas famílias declaradas antes da medição, com
+a correção aplicada dentro de cada uma:
+
+- **Família primária, duas comparações.** O conjunto `+ texto` contra o **ensemble
+  sem texto**, uma por tipo de modelo.
+- **Família secundária, seis comparações.** Os três ganhos entre conjuntos
+  consecutivos (`+clima − histórico`, `+busca − +clima`, `+texto − +busca`) em cada
+  tipo de modelo.
+
+O conjunto de texto é comparado com os dois vizinhos — o conjunto anterior e a média
+de tudo que não usa texto —, porque em horizonte curto a média de vários modelos é um
+número difícil de superar (Johansson 2019; Wu 2025), e um ganho medido apenas contra
+o conjunto anterior pode vir do texto compensando um modelo mal ajustado, não da
+informação que ele carrega.
 
 **O que o paper faz com esses números:** reporta cada ganho nas semanas em que foi
 medido, no grão declarado, com a incerteza, e discute o que eles indicam. Não existe
 ganho mínimo abaixo do qual um resultado seria descartado, e o paper não declara
 conjunto vencedor: um ganho pequeno ou indistinguível de zero é um resultado a
 reportar como tal.
+
+**O modelo é instrumento, não assunto.** O que varia entre as células é o bloco de
+feature; o modelo fica parado. Por isso o artigo não compara os dois tipos de modelo
+entre si nem declara vencedor de arquitetura: o segundo tipo existe para replicar o
+achado sob outra estrutura de aprendizado. Um paper lido como benchmark de modelos
+está respondendo outra pergunta.
 
 **Dentro do conjunto `+ texto`**, as representações (léxico, embeddings, tópicos e
 extração por LLM) são comparadas entre si, sob a mesma regra de decisão — com uma
@@ -199,10 +240,11 @@ deixa o painel ir até 2026 e devolve 244 semanas pontuadas, não 157.
   de sinal neutro. Nacionalmente são ~3,6 artigos/semana; numa UF, a maioria das
   semanas fica em zero.
 - **Poder estatístico.** 153 semanas pontuadas é pouco para um teste pareado com
-  correção para oito comparações, e o horizonte de 1 semana é onde o histórico
-  sozinho explica quase tudo ([06](06-desenho-do-experimento.md), eixo 1). Um
-  ganho pequeno pode não ser detectável, e isso entra como limitação declarada, não
-  como desculpa depois.
+  correção, e o horizonte de 1 semana é onde o histórico sozinho explica quase tudo
+  ([06](06-desenho-do-experimento.md), eixo 1). A família primária pré-declarada
+  (duas comparações) protege a pergunta do artigo; a família secundária (seis) é
+  onde o poder é fino, e um ganho pequeno ali pode não ser detectável. Isso entra
+  como limitação declarada, não como desculpa depois.
 - **Endogeneidade.** Cobertura segue casos. Granger aqui é ordenação temporal
   preditiva, nunca mecanismo. Ver a literatura de viés de notificação (caxumba,
   Cryptosporidium) citada em 01.
