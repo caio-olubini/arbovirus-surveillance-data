@@ -30,6 +30,8 @@ Regra de ouro: se daqui a seis meses você ler o arquivo e não souber *o que er
 | 04 | [Extração estruturada por LLM](04-llm-extracao-estruturada.md) | corredor por fora | standby — 2026-11-21 |
 | 05 | [LLM como forecaster / agente](05-llm-forecaster.md) | corredor por fora | ideia |
 | 06 | [Como a linha desenha o experimento](06-desenho-do-experimento.md) | apoio — baselines e modelo com citação | testando — 2026-11-21 |
+| — | [Desenho da grade](desenho-da-grade.md) | desenho — quais dois modelos concretos nas 8 células | desenhado — 2026-12-11 |
+| — | [Piloto de arquitetura](piloto-arquitetura.md) | desenho — qual modelo sequencial, decidido por medição | desenhado — 2026-12-11 |
 | — | [Revisão de literatura](revisao-bibliografica.md) | resumo — o que a área fez, até onde chegou | ativo — 2026-11-21 |
 | — | [Ideias soltas](ideias-soltas.md) | caixa de entrada | — |
 
