@@ -75,6 +75,24 @@ topics = [
     "tomotopy==0.14.0",
 ]
 
+# The grid (Passo 4 onwards). Also an extra: lightgbm and torch together are
+# ~800 MB and nothing in the collection or transform pipelines imports either.
+# Two model types, and the two are the point of the design rather than a
+# preference — with only one, a gain from the sequential arm cannot separate
+# "the feature helped" from "the architecture is better" (protocol 00).
+#   uv sync --extra forecast
+#
+# No scikit-learn. What it would supply here (scaling, splitting, metrics) is
+# either already in the repository — `splits.py`, `metrics.py` — or a function
+# of one line, and it would be a fourth copy of machinery protocol 00 fixes.
+#
+# `torch` is the same pin as under `embeddings`, so the two extras cannot
+# resolve to different builds of it.
+forecast = [
+    "lightgbm==4.6.0",
+    "torch==2.14.1",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
