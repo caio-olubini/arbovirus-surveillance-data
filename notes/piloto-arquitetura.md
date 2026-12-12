@@ -288,6 +288,18 @@ código usa, o teste rejeita em 0,136 das vezes, contra os 5% nominais. Ele cont
 rodando, e vale pela direção que aponta: as 6 discordâncias da rodada são todas
 casos em que a reamostragem separa e ele não.
 
+**A ordem de h=1 não sobrevive à troca de inicialização.** A rodada principal usa
+uma semente por origem, então a diferença entre candidatos mistura a arquitetura
+com a inicialização que calhou de sair. Três rodadas sobre as mesmas 13 origens,
+uma a cada seis, mudando só o deslocamento da semente, medem esse efeito. Em h=1
+os três desafiantes andam mais entre sementes do que a distância que os separa do
+primeiro colocado: o GRU anda 583 casos de WIS e fica 227 atrás, e o TiDE anda 609
+e fica 22 atrás. O primeiro colocado de h=1 se repete em uma das três rodadas. Em
+h=4 nenhum dos três anda mais que a sua distância ao controle, que é o primeiro nas
+três, embora GRU e TFT troquem de lugar entre a segunda e a terceira. O alcance é
+curto e declarado, 13 origens e três inicializações, e por isso esse número não
+entra na incerteza das outras seções.
+
 **Multiplicidade.** Seis condições vezes seis pares dão 36 comparações, e todas
 passam por Holm–Bonferroni a 5%. Sem isso, varrer condições até achar uma onde o
 candidato preferido ganha é a fábrica do campeão de recorte — exatamente o
@@ -316,11 +328,6 @@ menor adotável, e a do código, com a margem de 5%, em que a escolha cai no TiD
   abertos em 2026-12-12: a regra revisada acima substitui os dois. A margem sai de
   cena com a D8, e o horizonte deixa de ser um só porque as condições cruzam h=1
   com h=4.
-- **A variância entre sementes**, que a rodada original não mediu: uma semente por
-  origem mistura a diferença entre arquiteturas com a inicialização que calhou de
-  sair. Desenhada em 2026-12-12 num subconjunto de 13 origens, uma a cada seis, em
-  três sementes, e interrompida no quinto ponto para liberar a máquina. O número
-  não entrou em nenhuma leitura, e o notebook declara quantas rodadas faltam.
 - **A revisão do protocolo 00**, redigida e não aplicada (D13). Três linhas
   deixam de descrever o desenho se o treino agrupado for adotado: a definição de
   `histórico` ("defasagens e sazonalidade do próprio alvo"), a linha do grão
