@@ -217,16 +217,23 @@ duas horas e meia, sem erro em nenhuma origem. A leitura está em
 | GRU | 849 | 1.413 | 1.972 | 11.555 | sim |
 | TFT | 862 | 1.465 | 2.675 | 19.907 | sim |
 
-Quatro fatos, e nenhum deles fecha a decisão:
+Cinco fatos, e nenhum deles fecha a decisão:
 
-- **Nenhum par se separa.** Os seis intervalos de 95% cruzam o zero. A maior
-  diferença média é TFT menos TiDE: 107 de WIS, com intervalo de −55 a 284. Com 78
-  origens a rodada ordena os quatro pela média sem distinguir um do outro.
+- **Em h=1 nenhum par se separa, e a ordem não se repete.** Os seis intervalos de
+  95% cruzam o zero, e partindo as 78 origens ao meio a ordem se inverte: na
+  primeira metade o controle é o primeiro e o TiDE o terceiro; na segunda, o TiDE é
+  o primeiro e o controle o último. Por origem, o controle tem o menor WIS em 32
+  das 78 e o TiDE em 21. A média nacional é decidida por poucas semanas de
+  epidemia, e a ordem que ela produz não sobrevive ao corte.
+- **A decisão foi tomada no horizonte onde a medição não distingue.** O critério da
+  D8 é o WIS médio em h=1, e é exatamente ali que os quatro ficam
+  indistinguíveis.
+- **Em h=4 a medição distingue, e ordena ao contrário.** A ordem é a mesma nas duas
+  metades, e dois pares se separam do zero: o GRU é melhor que o TiDE por 985 de
+  WIS, com intervalo de −1.815 a −272, e melhor que o TFT por 703, de 170 a 1.317.
 - **O controle empatou com as três redes**, que é o caso que a D10 previu antes de
   existir número. Ele também tem o menor erro pontual (1.269 casos por semana,
   contra 1.283 do TiDE) e a melhor posição média nas 27 unidades.
-- **A ordem em h=4 não é a de h=1.** O TiDE passa de melhor a pior, com 2.958
-  contra 1.972 do GRU.
 - **O ranking nacional não se repete nas unidades.** TiDE e DLinear ganham em 8
   das 27 cada um, GRU em 6 e TFT em 5. Nenhum dos quatro passa de um terço.
 
@@ -240,9 +247,12 @@ Quatro fatos, e nenhum deles fecha a decisão:
   adotável" e o escolhido é o **GRU**; com a margem o escolhido é o **TiDE**. O
   registro da rodada grava as duas leituras, e o notebook mostra as duas. Qual
   governa é decisão sua, porque muda o modelo que roda nas oito células.
-- **A ordem em h=4 discorda da ordem em h=1.** O TiDE é o melhor em h=1 e o pior
-  em h=4. A D6 fixa a decisão em h=1, então a discordância não muda a escolha, e
-  ela fica declarada: a vantagem do TiDE vale para uma semana à frente.
+- **O horizonte em que a decisão é tomada.** A D6 fixa h=1, e a rodada mostrou que
+  é justamente em h=1 que a medição não distingue os quatro candidatos nem produz
+  uma ordem que se repita entre metades. Em h=4 a ordem é estável e dois pares se
+  separam, com o GRU na frente do TiDE. Trocar o critério depois de ver o número é
+  o que a regra escrita antes existia para impedir; manter o critério é decidir
+  onde não há resolução. As duas saídas custam algo, e a escolha é sua.
 - **A revisão do protocolo 00**, redigida e não aplicada (D13). Três linhas
   deixam de descrever o desenho se o treino agrupado for adotado: a definição de
   `histórico` ("defasagens e sazonalidade do próprio alvo"), a linha do grão
