@@ -84,16 +84,19 @@ each is named wherever its number appears:
 |---|---|---|---|
 | Full panel | 557 | 2016-01-03 | 2026-08-30 |
 | Long | 470 | 2016-01-03 | 2024-12-29 |
-| **Reported in the paper** | **157** | **2022-01-02** | **2024-12-29** |
+| Sets without search, on their own | 157 | 2022-01-02 | 2024-12-29 |
+| **Reported in the paper** | **153** | **2022-01-30** | **2024-12-29** |
 
-The paper reports the third. The sets that use search start three weeks later, on
-2022-01-23, because they need 104 weeks of search history behind their first
-forecast; they are scored on 154 weeks, and the difference is stated wherever their
-numbers appear. The three windows differ only in where the scored weeks begin and
-end — the training history is not cut with them, so a model still reads the series
-from 2014. That matters for the reading, because the reported window contains the
-largest dengue year on record. A number quoted from one of the two longer windows
-would come from an easier period, and it would make the task look simpler than it is.
+The paper reports the fourth. The sets that use search are bounded by their own
+history: a forecast needs 104 pairs of the case and the lagged covariate behind it, and
+the 104th pair falls on the last week of training, so their first scored week is
+2022-01-30 and they are scored on 153 weeks. The comparison requires every set on the
+same weeks, so that shorter window governs the whole grid. The windows differ only in
+where the scored weeks begin and end, and the training history is not cut with them, so
+a model still reads the series from 2014. That matters for the reading, because the
+reported window contains the largest dengue year on record. A number quoted from one of
+the two longer windows would come from an easier period, and it would make the task look
+simpler than it is.
 
 ## Point metrics
 
@@ -249,6 +252,43 @@ one scale.
 |---|---|---|
 | Coverage | the share of scored weeks the observation fell inside | the coverage the interval claims |
 | Width | the interval's size, in cases | the width another model reports for the same interval |
+
+## Comparing feature sets
+
+The study reads four accumulated sets of features, one model at a time, and each
+result it reports comes from comparing two of them. The comparison is paired by week:
+at each scored week both sets are read against the same observation, and the gain is
+estimated from the paired differences rather than from two separate averages. Pairing
+keeps the epidemic's own rise and fall out of the comparison. The reported window
+contains a year that multiplied the caseload by four, so an unpaired difference
+between two averages would be mostly the season.
+
+The sets accumulate. The first holds lags and seasonal terms of the target alone; the
+second adds climate, the third adds search, and the fourth adds text. A difference
+between two consecutive sets therefore measures what the added block contributes, and
+nothing else varies between them: the same model, the same weeks, the same metrics.
+Each set is read twice, once by a simple model and once by a sequential one. The
+second model type is a replication and not a second question: it shows whether a gain
+survives a different inductive bias, and the study does not compare the two types
+against each other or name one of them better.
+
+Eight comparisons are declared before any of them is measured, in two families. The
+primary family holds two, the text set against the ensemble of the sets that do not
+use text, one comparison per model type. That is the question the study asks, and it
+is the harder of the two comparisons the text set faces, because at a one-week
+horizon the average of several models is a difficult forecast to beat (Johansson et
+al., 2019; doi:10.1073/pnas.1909865116; Wu et al., 2025;
+doi:10.1073/pnas.2422335122). The secondary family holds the remaining six, the three
+gains between consecutive sets, each read under both model types. The correction for
+multiple comparisons is applied within each family, so that the two comparisons the
+study is built on are not charged for the six that follow them.
+
+A gain is reported with its uncertainty, over the weeks on which it was measured. A
+gain that appears under one model type and not the other is reported as it stands:
+agreement between the two types is evidence that the gain belongs to the feature and
+not to the model, and it is not a condition the gain has to meet. No gain is discarded
+for being small. A gain indistinguishable from zero is a result, and it is reported as
+one.
 
 ## Leakage
 
