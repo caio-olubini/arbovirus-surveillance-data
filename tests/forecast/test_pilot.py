@@ -1,11 +1,16 @@
-"""A regra de decisão tem duas leituras, e elas escolhem modelos diferentes.
+"""A D8 tinha duas leituras, e elas escolhem modelos diferentes.
 
-Este é o teste que impede a diferença de sumir. A D8 escrita antes da rodada diz
-que um empate dentro da incerteza pareada vai para o candidato com menos
-parâmetros, sem mencionar margem. O código aplica uma margem de materialidade
-(`TIE_MATERIALITY`) para que a regra não degenere em "o menor modelo adotável"
-quando todos os intervalos cruzam o zero. O teste fixa as duas leituras sobre a
-mesma entrada sintética, para que uma mudança em qualquer das duas apareça.
+O arquivo existe para o defeito não sumir. A regra que a substituiu vive em
+`tests/forecast/test_robustness.py`; o que se testa aqui é a que foi aposentada,
+porque o argumento para aposentá-la é que ela era defeituosa e o defeito precisa
+poder ser conferido.
+
+A D8 escrita antes da rodada diz que um empate dentro da incerteza pareada vai
+para o candidato com menos parâmetros, sem mencionar margem. O código aplicou uma
+margem de materialidade (`TIE_MATERIALITY`) para que a regra não degenere em "o
+menor modelo adotável" quando todos os intervalos cruzam o zero. As duas leituras
+estão fixadas sobre a mesma entrada sintética, para que uma mudança em qualquer
+das duas apareça.
 """
 
 from __future__ import annotations
@@ -14,7 +19,7 @@ import polars as pl
 import pytest
 
 from src.forecast.candidates import describe
-from src.forecast.pilot import TIE_MATERIALITY, decide, paired, summarise
+from src.forecast.pilot import TIE_MATERIALITY, legacy_readings, paired, summarise
 
 PARAMETERS = {row["candidate"]: row["parameters"] for row in describe()}
 
@@ -70,7 +75,7 @@ def test_the_leader_is_the_adoptable_one_with_the_lowest_wis():
     summary = _summary(
         {"tide": 100.0, "gru": 120.0, "tft": 130.0, "dlinear": 90.0}, ALL_ADOPTABLE
     )
-    decision = decide(summary, _pairs(ALL_TIE))
+    decision = legacy_readings(summary, _pairs(ALL_TIE))
     assert decision["leader_by_wis"] == "tide"
     assert decision["control_tied_with_a_network"] is True
 
@@ -80,7 +85,7 @@ def test_the_margin_and_the_literal_reading_choose_different_models():
     summary = _summary(
         {"tide": 100.0, "gru": 120.0, "tft": 130.0, "dlinear": 90.0}, ALL_ADOPTABLE
     )
-    decision = decide(summary, _pairs(ALL_TIE))
+    decision = legacy_readings(summary, _pairs(ALL_TIE))
 
     assert decision["tie_materiality"] == TIE_MATERIALITY
     assert TIE_MATERIALITY == pytest.approx(1.05)
@@ -118,7 +123,7 @@ def test_a_separated_pair_is_a_tie_in_neither_reading():
             ("tft", "dlinear", -80.0, True),
         ]
     )
-    decision = decide(summary, pairs)
+    decision = legacy_readings(summary, pairs)
     assert decision["tied_with_leader"] == ["tide"]
     assert decision["tied_with_leader_without_the_margin"] == ["tide"]
     assert decision["chosen"] == "tide"
@@ -130,7 +135,7 @@ def test_the_leader_is_always_in_the_tie_set():
     summary = _summary(
         {"tide": 100.0, "gru": 120.0, "tft": 130.0, "dlinear": 90.0}, ALL_ADOPTABLE
     )
-    decision = decide(summary, _pairs(ALL_TIE))
+    decision = legacy_readings(summary, _pairs(ALL_TIE))
     assert "tide" in decision["tied_with_leader"]
     assert "tide" in decision["tied_with_leader_without_the_margin"]
 
@@ -176,7 +181,7 @@ def test_summarise_and_paired_feed_decide_on_a_synthetic_panel():
     assert pairs["left"].to_list() == ["tft", "tft", "gru"]
     assert pairs["right"].to_list() == ["gru", "tide", "tide"]
 
-    decision = decide(summary, pairs)
+    decision = legacy_readings(summary, pairs)
     assert decision["chosen"] == "tide"
     assert decision["leader_by_wis"] == "tide"
     assert decision["tied_with_leader"] == ["tide"]

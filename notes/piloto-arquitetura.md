@@ -4,7 +4,9 @@
 escolhidas por você nesta data e valem como especificação da implementação. O
 código que as implementa existe em `src/forecast/` desde a mesma data — ver
 "o que foi implementado". A rodada das 78 origens terminou em 2026-12-12 e o
-resultado está lido — ver "o resultado da rodada". Quem fecha o passo 4 é você.
+resultado está lido — ver "o resultado da rodada". A D8 foi substituída em
+2026-12-12 por uma regra revisada, escrita antes de qualquer número novo — ver
+"a regra revisada". Quem fecha o passo 4 é você.
 **Fecha:** o primeiro item do passo 4 do [plano de entrega](plano.md), até
 2026-12-18.
 **Substitui:** o item "o modelo sequencial" que estava aberto em
@@ -196,9 +198,11 @@ arquivo existir não é o mesmo que estar validado, e quem fecha é você.
 | `src/forecast/pool.py` | o painel agrupado das 28 séries (D1), a escala da D2 com a média e o desvio só das semanas de treino, e a montagem das janelas de leitura |
 | `src/forecast/candidates.py` | os quatro candidatos da D7, a cabeça de quantis ordenados e a perda de treino |
 | `src/forecast/pilot.py` | as origens da D9, o ajuste igual para os quatro, e a regra de decisão da D8 aplicada em código, em `decide` — com a margem de materialidade que a D8 não escreve, e com as duas leituras devolvidas no registro |
+| `src/forecast/robustness.py` | a regra revisada: as seis condições, o comprimento do bloco, a reamostragem em blocos circulares, Holm–Bonferroni, o teste de Diebold–Mariano, a dominância, a admissibilidade e a escolha |
 | `tests/forecast/test_pool.py` | o vazamento da D2 virado em teste, com a metade que impede o teste de passar por acidente |
 | `tests/forecast/test_candidates.py` | a ordem dos quantis, os formatos e a contagem de parâmetros em cada candidato |
 | `tests/forecast/test_pilot.py` | as duas leituras da regra de decisão, fixadas sobre a mesma entrada, para que a diferença entre elas não suma |
+| `tests/forecast/test_robustness.py` | o recorte em condições, o comprimento do bloco, o dado faltante que não vira separação, a dominância e a escolha |
 | `notebooks/architecture_pilot.ipynb` | o resultado e a leitura dele, com o número de cada afirmação medido na hora |
 
 Os artefatos da rodada saem em `data/forecast/pilot/`, com os nomes
@@ -237,22 +241,86 @@ Cinco fatos, e nenhum deles fecha a decisão:
 - **O ranking nacional não se repete nas unidades.** TiDE e DLinear ganham em 8
   das 27 cada um, GRU em 6 e TFT em 5. Nenhum dos quatro passa de um terço.
 
+## A regra revisada
+
+**Você escolheu em 2026-12-12 tratar a D8 como uma regra que deu errado, e não
+como um critério a manter.** Esta seção é a regra que passa a governar, escrita
+antes de qualquer número novo ser rodado.
+
+A D8 foi congelada antes da rodada para que o critério não fosse escolhido depois
+de ver o resultado. O resultado mostrou que ela não funciona: ela pede uma ordem
+estrita entre quatro candidatos, e no horizonte em que ela manda decidir a
+medição não produz ordem nenhuma. Com os seis intervalos cruzando o zero, o empate
+é o caso geral: o desempate por número de parâmetros vira a regra inteira. A
+margem de materialidade de 5% foi o remédio que o código aplicou por conta própria,
+e é pior que a doença: uma margem escolhida depois de ver o número é a escolha do
+modelo disfarçada de desempate.
+
+A regra abaixo substitui a D8 e muda a pergunta. A D8 perguntava qual candidato é o
+melhor; a que serve ao estudo é qual candidato **não perde**.
+
+**Condições, declaradas antes de rodar.** Seis: cada horizonte (1 e 4 semanas)
+cruzado com cada terço das 78 origens, 26 origens por terço. Dentro de uma
+condição a medida é o WIS médio sobre as 28 séries, pareado por origem.
+
+**Incerteza.** Reamostragem em blocos móveis de origens seguidas, em vez de
+origens soltas. O comprimento é a raiz cúbica do número de origens, com teto de um
+ciclo anual: nas 26 origens de uma condição dá 3, ou 12 semanas. Origens a quatro
+semanas de distância compartilham a fase da epidemia, e tratá-las como
+independentes estreita o intervalo. O teste de Diebold–Mariano com variância
+robusta a autocorrelação sai ao lado como conferência.
+
+**O comprimento do bloco foi medido, e a primeira regra estava errada.** Esta nota
+escrevia "um terço das origens", que numa condição de 26 dá 8. Medido em séries
+sintéticas com a autocorrelação de ordem 1 que as diferenças reais mostram — 0,136
+de média e 0,164 de mediana —, um intervalo nominal de 95% com bloco de 8 cobria
+0,80 das vezes. A taxa de falso positivo era quatro vezes a nominal, e correção de
+multiplicidade nenhuma conserta isso. Com bloco de 3 a cobertura medida sobe para
+0,90, e com 4 para 0,91. O desenho não passa a depender da escolha: refazendo a
+decisão com blocos de 2 a 13 origens sobre as métricas da rodada, nenhum par
+domina e a escolha fica no GRU em todas; o que se move é o número de pares que se
+separam, de 3 com bloco de 2 a 10 com bloco de 13. A escolha é robusta ao
+parâmetro do bloco, as separações não são.
+
+**A conferência de Diebold–Mariano também tem tamanho inflado.** Nas 26 origens de
+uma condição, sob hipótese nula e com as seis defasagens de Newey–West que o
+código usa, o teste rejeita em 0,136 das vezes, contra os 5% nominais. Ele continua
+rodando, e vale pela direção que aponta: as 6 discordâncias da rodada são todas
+casos em que a reamostragem separa e ele não.
+
+**Multiplicidade.** Seis condições vezes seis pares dão 36 comparações, e todas
+passam por Holm–Bonferroni a 5%. Sem isso, varrer condições até achar uma onde o
+candidato preferido ganha é a fábrica do campeão de recorte — exatamente o
+resultado que o desenho existe para impedir.
+
+**Dominância e admissibilidade.** O candidato Y domina o X quando separa de X em
+pelo menos quatro das seis condições, depois da correção. Um candidato é
+**admissível** quando nenhum outro o domina.
+
+**Escolha.** Entre os admissíveis e adotáveis, o de menos parâmetros. Se nenhum
+adotável for admissível, vale o líder de h=1 no período inteiro e o empate é
+declarado. O DLinear segue não adotável pela D10, e se ele for admissível isso é
+reportado como achado.
+
+### A D8, para o registro
+
+Ela deixa de governar e continua no registro porque o argumento desta nota é que
+ela era defeituosa, e o defeito precisa poder ser conferido. Duas leituras saíam
+dela, e as duas estão implementadas em `legacy_readings`, em `src/forecast/pilot.py`:
+a literal, em que os quatro empatam entre si e a escolha cai no GRU por ser o
+menor adotável, e a do código, com a margem de 5%, em que a escolha cai no TiDE.
+
 ## O que fica aberto
 
-- **A margem de materialidade do empate, que a D8 não escreve.** O código aplica
-  5% (`TIE_MATERIALITY`, em `src/forecast/pilot.py`), e a D8 manda o empate para
-  o candidato com menos parâmetros sem mencionar margem. Com 78 origens os
-  intervalos são largos, e as duas leituras escolhem modelos diferentes: sem
-  margem os quatro empatam entre si, a regra degenera em "o menor modelo
-  adotável" e o escolhido é o **GRU**; com a margem o escolhido é o **TiDE**. O
-  registro da rodada grava as duas leituras, e o notebook mostra as duas. Qual
-  governa é decisão sua, porque muda o modelo que roda nas oito células.
-- **O horizonte em que a decisão é tomada.** A D6 fixa h=1, e a rodada mostrou que
-  é justamente em h=1 que a medição não distingue os quatro candidatos nem produz
-  uma ordem que se repita entre metades. Em h=4 a ordem é estável e dois pares se
-  separam, com o GRU na frente do TiDE. Trocar o critério depois de ver o número é
-  o que a regra escrita antes existia para impedir; manter o critério é decidir
-  onde não há resolução. As duas saídas custam algo, e a escolha é sua.
+- **A margem de materialidade e o horizonte da decisão** deixaram de ser itens
+  abertos em 2026-12-12: a regra revisada acima substitui os dois. A margem sai de
+  cena com a D8, e o horizonte deixa de ser um só porque as condições cruzam h=1
+  com h=4.
+- **A variância entre sementes**, que a rodada original não mediu: uma semente por
+  origem mistura a diferença entre arquiteturas com a inicialização que calhou de
+  sair. Desenhada em 2026-12-12 num subconjunto de 13 origens, uma a cada seis, em
+  três sementes, e interrompida no quinto ponto para liberar a máquina. O número
+  não entrou em nenhuma leitura, e o notebook declara quantas rodadas faltam.
 - **A revisão do protocolo 00**, redigida e não aplicada (D13). Três linhas
   deixam de descrever o desenho se o treino agrupado for adotado: a definição de
   `histórico` ("defasagens e sazonalidade do próprio alvo"), a linha do grão
@@ -268,9 +336,10 @@ Cinco fatos, e nenhum deles fecha a decisão:
 ## Próximo passo
 
 A rodada terminou e o resultado está lido, então o que falta é decisão sua, em
-três frentes: a margem do empate, que decide entre TiDE e GRU; a adoção do treino
-agrupado, que destrava a revisão do protocolo 00 (D13); e o recipe de features do
-LightGBM, que a célula `historico__gb` vai forçar.
+duas frentes: a adoção do treino agrupado, que destrava a revisão do protocolo 00
+(D13), e o recipe de features do LightGBM, que a célula `historico__gb` vai forçar.
+A margem do empate saiu de cena com a D8, e o que a substitui é a regra revisada
+acima.
 
 O resultado do piloto e a leitura dele vivem em
 `notebooks/architecture_pilot.ipynb`, que é artefato de pesquisa por si só.

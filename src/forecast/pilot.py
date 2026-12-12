@@ -54,6 +54,7 @@ from .candidates import (
     pinball_loss,
 )
 from .metrics import coverage, interval_width, wis
+from . import robustness
 from .pool import (
     NATIONAL,
     Batch,
@@ -85,13 +86,13 @@ DECISION_HORIZON = 1
 BOOTSTRAP_DRAWS = 2000
 BOOTSTRAP_SEED = 20261211
 
-# A D8 da nota de piloto diz que um empate dentro da incerteza pareada vai para o
-# candidato com menos parâmetros, e não fala de margem. Com 78 origens de epidemia
-# todos os intervalos cruzando o zero, essa leitura degenera: todo candidato empata
-# com todo candidato, e a regra passa a escolher sempre o menor modelo adotável. A
-# margem abaixo impede isso, e ela muda a escolha — sem margem o escolhido seria o
-# GRU, com margem é o TiDE. As duas leituras saem no registro, e qual governa é
-# decisão de quem ratificou a D8.
+# A margem que a D8 lia nas entrelinhas, mantida só para a leitura histórica de
+# `legacy_readings`. A D8 não fala de margem, e com 78 origens de epidemia todos os
+# intervalos cruzam o zero: sem margem todo candidato empata com todo candidato e a
+# regra degenera em "o menor modelo adotável" (o GRU); com a margem o escolhido é o
+# TiDE. A margem foi o remédio que o código aplicou por conta própria e é pior que o
+# defeito, porque uma margem escolhida depois de ver o número é a escolha do modelo
+# disfarçada de desempate. A regra que governa desde 2026-12-12 é `robustness.decide`.
 TIE_MATERIALITY = 1.05
 
 
@@ -144,7 +145,9 @@ def _to_cases(quantiles_z: np.ndarray, mean: np.ndarray, sd: np.ndarray,
     return np.clip(np.expm1(quantiles_z * sd[unit, None] + mean[unit, None]), 0.0, None)
 
 
-def _fit(candidate: str, train: Batch, origin_index: int, epochs: int) -> torch.nn.Module:
+def _fit(
+    candidate: str, train: Batch, origin_index: int, epochs: int, seed_offset: int = 0
+) -> torch.nn.Module:
     """Ajusta um candidato numa origem.
 
     A semente é a mesma para os quatro candidatos dentro de uma origem e muda
@@ -152,8 +155,14 @@ def _fit(candidate: str, train: Batch, origin_index: int, epochs: int) -> torch.
     entre dois deles em diferença entre duas inicializações; a mesma semente em
     todas as origens faria o resultado ser o de uma inicialização que por acaso
     ajudou.
+
+    `seed_offset` desloca a semente da rodada inteira, e existe para medir o que
+    uma semente só não separa: quanto da diferença entre dois candidatos é
+    arquitetura, e quanto é a inicialização que calhou de sair. Com o deslocamento
+    em zero esta função reproduz a rodada publicada.
     """
-    torch.manual_seed(BASE_SEED + origin_index)
+    seed = BASE_SEED + origin_index + seed_offset
+    torch.manual_seed(seed)
     model = build(candidate)
     model.train()
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
@@ -164,7 +173,7 @@ def _fit(candidate: str, train: Batch, origin_index: int, epochs: int) -> torch.
     nums = torch.from_numpy(train.nums)
     target = torch.from_numpy(train.target_z)
 
-    generator = torch.Generator().manual_seed(BASE_SEED + origin_index)
+    generator = torch.Generator().manual_seed(seed)
     n = seq.shape[0]
     first_loss = last_loss = float("nan")
     for epoch in range(epochs):
@@ -207,6 +216,9 @@ def run(
     limit: int | None = None,
     candidates: tuple[str, ...] = CANDIDATE_NAMES,
     fu_path: str | None = None,
+    seed_offset: int = 0,
+    stride: int = 1,
+    threads: int | None = None,
 ) -> tuple[list[Forecast], Pool, list[int]]:
     """Roda o piloto inteiro e devolve as previsões em casos.
 
@@ -214,10 +226,15 @@ def run(
     origens diz se o encanamento funciona em dois minutos, e a de setenta e oito
     diz qual arquitetura vence em uma hora. As duas leem o mesmo caminho de
     código, que é o ponto de o corte ser um argumento e não um segundo script.
+
+    `stride` afina as origens por igual em vez de cortar o começo: com passo
+    quatro sobram vinte origens espalhadas de 2016 a 2021, que é o subconjunto
+    usado para medir a variação entre sementes. `limit` sozinho pegaria as vinte
+    últimas, todas dentro de 2021, e um regime só não estima variação.
     """
-    torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
+    torch.set_num_threads(threads if threads is not None else max(1, (os.cpu_count() or 2) - 1))
     pool = load_pool(cases_path, fu_path=fu_path)
-    indices = origin_indices(pool)
+    indices = origin_indices(pool)[::stride]
     if limit is not None:
         indices = indices[-limit:]
 
@@ -231,7 +248,7 @@ def run(
             test = target_windows(pool, origin_index, horizon)
             truth_cases = test.target_cases
             for candidate in candidates:
-                model = _fit(candidate, train, origin_index, epochs)
+                model = _fit(candidate, train, origin_index, epochs, seed_offset)
                 predicted = _to_cases(_quantiles(model, test), mean, sd, test.unit)
                 for row in range(test.height):
                     forecasts.append(
@@ -420,18 +437,20 @@ def _tied_with_leader(
     return sorted(set(tied))
 
 
-def decide(summary: pl.DataFrame, pairs: pl.DataFrame) -> dict[str, object]:
-    """Aplica a regra escrita antes da rodada, e devolve a escolha com o motivo.
+def legacy_readings(summary: pl.DataFrame, pairs: pl.DataFrame) -> dict[str, object]:
+    """As duas leituras da D8, que governava a escolha até 2026-12-12.
+
+    A regra que decide hoje é `robustness.decide`. Esta função fica porque o
+    argumento para substituí-la é que ela era defeituosa, e o defeito precisa
+    poder ser conferido: ela pede uma ordem estrita entre quatro candidatos no
+    horizonte em que a medição não produz ordem nenhuma, e sem a margem de
+    materialidade degenera em "o menor modelo adotável". As duas leituras saem
+    lado a lado para que a diferença entre elas — e entre elas e a regra nova —
+    não dependa da memória de quem leu.
 
     O empate é lido do intervalo do par e não da diferença das médias: dois
     candidatos separados por 0,4% do WIS com intervalo cruzando o zero estão
-    empatados, e escolher o de cima seria escolher ruído. Quando há empate entre
-    os primeiros, o desempate é por número de parâmetros; quando o empate é com o
-    controle, o controle não é adotável e a escolha recai na melhor rede.
-
-    As duas leituras do empate saem no registro. A D8 não escreve margem, e sem
-    margem a escolha é outra — ver `TIE_MATERIALITY`. Qual das duas governa não é
-    uma decisão que o código possa tomar.
+    empatados, e escolher o de cima seria escolher ruído.
     """
     ranked = summary.filter(pl.col("adoptable")).sort("wis")
     leader = ranked["candidate"][0]
@@ -480,7 +499,8 @@ def decide(summary: pl.DataFrame, pairs: pl.DataFrame) -> dict[str, object]:
 
 
 def write(out_dir: str | Path, forecasts: list[Forecast], pool: Pool,
-          indices: list[int], horizons: tuple[int, ...], epochs: int) -> dict[str, Path]:
+          indices: list[int], horizons: tuple[int, ...], epochs: int,
+          seed_offset: int = 0, stride: int = 1) -> dict[str, Path]:
     """Grava a rodada: as previsões, a decisão e o registro do que foi rodado.
 
     O registro não leva data nem hora, pela mesma razão que o do avaliador não
@@ -499,7 +519,9 @@ def write(out_dir: str | Path, forecasts: list[Forecast], pool: Pool,
 
     summary = summarise(tables["metrics"])
     pairs = paired(tables["metrics"])
-    chosen = decide(summary, pairs)
+    decision = robustness.decide(tables["metrics"])
+    tests = robustness.compare(robustness.conditions(tables["metrics"]))
+    dominance = robustness.dominance(tests)
 
     record = {
         "schema": "forecast.pilot/1",
@@ -521,6 +543,7 @@ def write(out_dir: str | Path, forecasts: list[Forecast], pool: Pool,
             "batch_size": BATCH_SIZE,
             "learning_rate": LEARNING_RATE,
             "seed": BASE_SEED,
+            "seed_offset": seed_offset,
             "loss": "pinball over the seven quantile levels",
             "scale": "log1p then per-series standardisation, training weeks only",
             "prediction_clipped_at_zero": True,
@@ -530,6 +553,7 @@ def write(out_dir: str | Path, forecasts: list[Forecast], pool: Pool,
             "first": str(pool.weeks[indices[0]]),
             "last": str(pool.weeks[indices[-1]]),
             "step_weeks": ORIGIN_STEP,
+            "stride": stride,
             "declared_last": str(ORIGIN_LAST),
             "declared_not_before": str(ORIGIN_NOT_BEFORE),
         },
@@ -538,7 +562,10 @@ def write(out_dir: str | Path, forecasts: list[Forecast], pool: Pool,
         "quantile_levels": list(QUANTILE_LEVELS),
         "summary": summary.to_dicts(),
         "paired": pairs.to_dicts(),
-        "decision": chosen,
+        "decision": decision,
+        "dominance": dominance.to_dicts(),
+        "pair_tests": robustness.table_frame(tests).to_dicts(),
+        "decision_superseded_d8": legacy_readings(summary, pairs),
     }
     record_path = out / "pilot_run.json"
     record_path.write_text(json.dumps(record, indent=2, default=str) + "\n")
@@ -560,6 +587,18 @@ def main(argv: list[str] | None = None) -> int:
         "--limit", type=int, default=None,
         help="run only the last N origins, for a rehearsal",
     )
+    parser.add_argument(
+        "--stride", type=int, default=1,
+        help="keep every Nth origin, spread evenly over the pilot period",
+    )
+    parser.add_argument(
+        "--seed-offset", type=int, default=0,
+        help="shift the run's seed; 0 reproduces the published run",
+    )
+    parser.add_argument(
+        "--threads", type=int, default=None,
+        help="torch threads; lower it to run several seeds side by side",
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
@@ -574,11 +613,21 @@ def main(argv: list[str] | None = None) -> int:
         epochs=args.epochs,
         limit=args.limit,
         candidates=tuple(args.candidates),
+        seed_offset=args.seed_offset,
+        stride=args.stride,
+        threads=args.threads,
     )
-    written = write(args.out, forecasts, pool, indices, tuple(args.horizons), args.epochs)
+    written = write(
+        args.out, forecasts, pool, indices, tuple(args.horizons), args.epochs,
+        seed_offset=args.seed_offset, stride=args.stride,
+    )
 
     summary = summarise(frames(forecasts)["metrics"])
     print(summary)
+    decision = robustness.decide(frames(forecasts)["metrics"])
+    print(f"\nescolhido: {decision['chosen']}")
+    print(f"admissiveis: {decision['admissible']}")
+    print(f"adotaveis admissiveis: {decision['admissible_adoptable']}")
     for name, path in written.items():
         print(f"{name}: {path}")
     return 0
