@@ -5,7 +5,7 @@ escolhidas por você nesta data e valem como especificação da implementação.
 código que as implementa existe em `src/forecast/` desde a mesma data — ver
 "o que foi implementado". A rodada das 78 origens terminou em 2026-12-12 e o
 resultado está lido — ver "o resultado da rodada". A D8 foi substituída em
-2026-12-12 por uma regra revisada, escrita antes de qualquer número novo — ver
+2026-12-12 por uma regra revisada, escrita depois de o resultado estar lido — ver
 "a regra revisada". Quem fecha o passo 4 é você.
 **Fecha:** o primeiro item do passo 4 do [plano de entrega](plano.md), até
 2026-12-18.
@@ -29,7 +29,8 @@ quando alguém refez a comparação sem o vazamento da janela de avaliação.
 Este piloto troca a pergunta. Ele **não** procura a melhor arquitetura de série
 temporal em geral. Ele mede quatro candidatos no nosso problema, no nosso
 conjunto mais simples, em origens anteriores à janela pontuada, e escolhe por
-uma regra escrita antes do primeiro número sair.
+uma regra que pergunta qual candidato não perde, em vez de qual tem o menor
+erro médio.
 
 ## Por que o treino agrupado
 
@@ -42,7 +43,7 @@ acrescenta 1.024 colunas de embedding por semana.
 O treino agrupado resolve o tamanho do treino sem tocar no que o paper afirma.
 Em vez de uma linha de treino por semana, cada linha é um par (unidade, semana),
 e as 28 séries treinam juntas. Na primeira origem isso leva o treino de 417
-semanas de uma série para cerca de 11.300 pares.
+semanas de uma série para 10.220 pares, medidos em h=1.
 
 Três fatos medidos que restringem o desenho:
 
@@ -245,7 +246,10 @@ Cinco fatos, e nenhum deles fecha a decisão:
 
 **Você escolheu em 2026-12-12 tratar a D8 como uma regra que deu errado, e não
 como um critério a manter.** Esta seção é a regra que passa a governar, escrita
-antes de qualquer número novo ser rodado.
+nesse dia, depois de o resultado da rodada estar lido e antes da medição de
+sementes. O que a separa de uma regra escolhida pelo resultado é o teste: a
+varredura do comprimento do bloco a devolve igual nos 12 comprimentos, e nenhum
+par domina em nenhum deles.
 
 A D8 foi congelada antes da rodada para que o critério não fosse escolhido depois
 de ver o resultado. O resultado mostrou que ela não funciona: ela pede uma ordem
@@ -259,9 +263,9 @@ modelo disfarçada de desempate.
 A regra abaixo substitui a D8 e muda a pergunta. A D8 perguntava qual candidato é o
 melhor; a que serve ao estudo é qual candidato **não perde**.
 
-**Condições, declaradas antes de rodar.** Seis: cada horizonte (1 e 4 semanas)
-cruzado com cada terço das 78 origens, 26 origens por terço. Dentro de uma
-condição a medida é o WIS médio sobre as 28 séries, pareado por origem.
+**Seis condições.** Cada horizonte (1 e 4 semanas) cruzado com cada terço das 78
+origens, 26 origens por terço. Dentro de uma condição a medida é o WIS médio sobre
+as 28 séries, pareado por origem.
 
 **Incerteza.** Reamostragem em blocos móveis de origens seguidas, em vez de
 origens soltas. O comprimento é a raiz cúbica do número de origens, com teto de um
@@ -279,24 +283,28 @@ multiplicidade nenhuma conserta isso. Com bloco de 3 a cobertura medida sobe par
 0,90, e com 4 para 0,91. O desenho não passa a depender da escolha: refazendo a
 decisão com blocos de 2 a 13 origens sobre as métricas da rodada, nenhum par
 domina e a escolha fica no GRU em todas; o que se move é o número de pares que se
-separam, de 3 com bloco de 2 a 10 com bloco de 13. A escolha é robusta ao
+separam, de 3 com bloco de 2 a 10 com bloco de 13. A varredura roda na seção 7 do
+notebook, com a saída à vista. A escolha é robusta ao
 parâmetro do bloco, as separações não são.
 
-**A conferência de Diebold–Mariano também tem tamanho inflado.** Nas 26 origens de
-uma condição, sob hipótese nula e com as seis defasagens de Newey–West que o
-código usa, o teste rejeita em 0,136 das vezes, contra os 5% nominais. Ele continua
-rodando, e vale pela direção que aponta: as 6 discordâncias da rodada são todas
-casos em que a reamostragem separa e ele não.
+**A conferência de Diebold–Mariano erra para o lado oposto ao da reamostragem.**
+Nas 26 origens de uma condição, sob hipótese nula e com as seis defasagens de
+Newey–West que o código usa, o teste rejeita em 0,136 das vezes, contra os 5%
+nominais, o que o tornaria mais liberal, não menos. Na rodada ele separa zero das
+6 discordâncias, e a reamostragem separa as seis: a explicação está do lado da
+reamostragem, cuja cobertura com bloco de 3 fica em 0,90 onde o nominal é 0,95.
+Ele continua rodando como conferência de direção, e não como segunda decisão.
 
 **A ordem de h=1 não sobrevive à troca de inicialização.** A rodada principal usa
 uma semente por origem, então a diferença entre candidatos mistura a arquitetura
 com a inicialização que calhou de sair. Três rodadas sobre as mesmas 13 origens,
 uma a cada seis, mudando só o deslocamento da semente, medem esse efeito. Em h=1
 os três desafiantes andam mais entre sementes do que a distância que os separa do
-primeiro colocado: o GRU anda 583 casos de WIS e fica 227 atrás, e o TiDE anda 609
-e fica 22 atrás. O primeiro colocado de h=1 se repete em uma das três rodadas. Em
-h=4 nenhum dos três anda mais que a sua distância ao controle, que é o primeiro nas
-três, embora GRU e TFT troquem de lugar entre a segunda e a terceira. O alcance é
+primeiro colocado: o GRU anda 583 casos de WIS e fica 227 atrás, o TFT anda 163 e
+fica 22 atrás, e o DLinear anda 300 e fica 9 atrás. O primeiro colocado de h=1 se
+repete em uma das três rodadas. Em h=4 nenhum dos três anda mais que a sua
+distância ao DLinear, que é o primeiro nas três, embora GRU e TFT troquem de lugar
+entre a segunda e a terceira. O alcance é
 curto e declarado, 13 origens e três inicializações, e por isso esse número não
 entra na incerteza das outras seções.
 
