@@ -1,6 +1,6 @@
 # Piloto de arquitetura — qual modelo sequencial roda nas 8 células
 
-**Estado:** desenhado e congelado — 2026-12-11. As quinze decisões abaixo foram
+**Estado:** desenhado — 2026-12-11. As quinze decisões abaixo foram
 escolhidas por você nesta data e valem como especificação da implementação. O
 código que as implementa existe em `src/forecast/` desde a mesma data — ver
 "o que foi implementado". A rodada das 78 origens terminou em 2026-12-12 e o
@@ -105,13 +105,15 @@ multiplica por cinco os exemplos que ela oferece.
 | D7 | Candidatos | TFT, GRU pequeno e TiDE, mais DLinear como controle |
 | D8 | Regra de decisão | Menor WIS médio em h=1. Empate dentro da incerteza pareada por semana é resolvido a favor do modelo com **menos parâmetros**, e o empate é declarado |
 | D9 | Origens do piloto | Passo de 4 semanas terminando em 2021-12-26, 78 origens. A primeira sai em 2016-01-31 — ver "o que a implementação fixou" |
-| D10 | Se o controle vencer | O DLinear não é adotável. Adota-se o melhor dos três de rede pela D8, e o empate do controle é reportado como achado |
+| D10 | Se o controle vencer | O DLinear não é adotável, porque adotá-lo poria um modelo linear na célula sequencial da grade. Adota-se o melhor dos três de rede pela D8, e o empate do controle é reportado como achado |
 
-O **DLinear** é uma camada linear sobre as defasagens. Ele está no shortlist
-como controle e não como candidato: se ele empatar com as três arquiteturas de
-rede, isso é um resultado sobre o que o braço sequencial demonstra, e o braço
-deixa de ser caixa preta. A D10 diz o que fazer quando isso acontece, para que a
-resposta não seja decidida depois de ver o número.
+O **DLinear** é uma camada linear sobre a mesma janela de 52 semanas. Ele está no
+shortlist como controle e não como candidato: ele mede quanto uma leitura linear
+alcança, e um empate dele com as três arquiteturas de rede diria que a
+profundidade não paga neste conjunto de dados. Adotá-lo, porém, trocaria o modelo
+sequencial das oito células por um linear, e a grade compara conjuntos de features
+com o tipo de modelo fixo. A D10 diz que o empate se reporta como achado, e não
+que o controle assume a célula.
 
 O **GRU** entra no lugar do LSTM por ter dois portões em vez de três, o que
 importa em 78 origens e quatro candidatos. O **TiDE** é um codificador-decodificador
@@ -232,13 +234,15 @@ Cinco fatos, e nenhum deles fecha a decisão:
   epidemia, e a ordem que ela produz não sobrevive ao corte.
 - **A decisão foi tomada no horizonte onde a medição não distingue.** O critério da
   D8 é o WIS médio em h=1, e é exatamente ali que os quatro ficam
-  indistinguíveis.
+  indistinguíveis. O alcance medido explica: em h=1 o menor efeito que um teste
+  isolado distingue vai de 9 a 49 casos de WIS e a maior diferença medida é 22,
+  então o horizonte quase não tem o que separar.
 - **Em h=4 a medição distingue, e ordena ao contrário.** A ordem é a mesma nas duas
   metades, e dois pares se separam do zero: o GRU é melhor que o TiDE por 985 de
   WIS, com intervalo de −1.815 a −272, e melhor que o TFT por 703, de 170 a 1.317.
-- **O controle empatou com as três redes**, que é o caso que a D10 previu antes de
-  existir número. Ele também tem o menor erro pontual (1.269 casos por semana,
-  contra 1.283 do TiDE) e a melhor posição média nas 27 unidades.
+- **O controle empatou com as três redes**, que é o caso que a D10 previu. Ele
+  também tem o menor erro pontual (1.269 casos por semana, contra 1.283 do TiDE) e
+  a melhor posição média nas 27 unidades.
 - **O ranking nacional não se repete nas unidades.** TiDE e DLinear ganham em 8
   das 27 cada um, GRU em 6 e TFT em 5. Nenhum dos quatro passa de um terço.
 
@@ -247,12 +251,11 @@ Cinco fatos, e nenhum deles fecha a decisão:
 **Você escolheu em 2026-12-12 tratar a D8 como uma regra que deu errado, e não
 como um critério a manter.** Esta seção é a regra que passa a governar, escrita
 nesse dia, depois de o resultado da rodada estar lido e antes da medição de
-sementes. O que a separa de uma regra escolhida pelo resultado é o teste: a
-varredura do comprimento do bloco a devolve igual nos 12 comprimentos, e nenhum
-par domina em nenhum deles.
+sementes. A varredura do comprimento do bloco a devolve igual nos 12 comprimentos,
+e nenhum par domina em nenhum deles.
 
-A D8 foi congelada antes da rodada para que o critério não fosse escolhido depois
-de ver o resultado. O resultado mostrou que ela não funciona: ela pede uma ordem
+A D8 veio do desenho, de 2026-12-11; a regra revisada veio depois do resultado. O
+resultado mostrou que a D8 não funciona: ela pede uma ordem
 estrita entre quatro candidatos, e no horizonte em que ela manda decidir a
 medição não produz ordem nenhuma. Com os seis intervalos cruzando o zero, o empate
 é o caso geral: o desempate por número de parâmetros vira a regra inteira. A
@@ -276,24 +279,43 @@ robusta a autocorrelação sai ao lado como conferência.
 
 **O comprimento do bloco foi medido, e a primeira regra estava errada.** Esta nota
 escrevia "um terço das origens", que numa condição de 26 dá 8. Medido em séries
-sintéticas com a autocorrelação de ordem 1 que as diferenças reais mostram — 0,136
-de média e 0,164 de mediana —, um intervalo nominal de 95% com bloco de 8 cobria
-0,80 das vezes. A taxa de falso positivo era quatro vezes a nominal, e correção de
-multiplicidade nenhuma conserta isso. Com bloco de 3 a cobertura medida sobe para
-0,90, e com 4 para 0,91. O desenho não passa a depender da escolha: refazendo a
-decisão com blocos de 2 a 13 origens sobre as métricas da rodada, nenhum par
-domina e a escolha fica no GRU em todas; o que se move é o número de pares que se
-separam, de 3 com bloco de 2 a 10 com bloco de 13. A varredura roda na seção 7 do
-notebook, com a saída à vista. A escolha é robusta ao
-parâmetro do bloco, as separações não são.
+sintéticas com a autocorrelação de ordem 1 que as diferenças reais mostram — média
+0,136 e mediana 0,164, medidas sobre as 36 séries de diferenças da rodada —, um
+intervalo nominal de 95% com bloco de 8 cobria 0,82 das vezes, e com 9, 0,81. A
+taxa de falso positivo era mais de três vezes a nominal, e correção de
+multiplicidade nenhuma conserta isso. Com bloco de 3 a cobertura sobe para 0,89, e
+ela cai conforme o bloco cresce: 0,72 com bloco de 13. O desenho não passa a
+depender da escolha: refazendo a decisão com blocos de 2 a 13 origens sobre as
+métricas da rodada, nenhum par domina e a escolha fica no GRU em todas; o que se
+move é o número de pares que se separam, de 3 com bloco de 2 a 10 com bloco de 13.
+A cobertura, o tamanho e a varredura rodam na seção 7 do notebook, com a saída à
+vista, e vivem em `src/forecast/power.py`. A escolha é robusta ao parâmetro do
+bloco, as separações não são.
 
 **A conferência de Diebold–Mariano erra para o lado oposto ao da reamostragem.**
 Nas 26 origens de uma condição, sob hipótese nula e com as seis defasagens de
-Newey–West que o código usa, o teste rejeita em 0,136 das vezes, contra os 5%
-nominais, o que o tornaria mais liberal, não menos. Na rodada ele separa zero das
-6 discordâncias, e a reamostragem separa as seis: a explicação está do lado da
-reamostragem, cuja cobertura com bloco de 3 fica em 0,90 onde o nominal é 0,95.
-Ele continua rodando como conferência de direção, e não como segunda decisão.
+Newey–West que o código usa, o teste rejeita em 0,15 das vezes, contra os 5%
+nominais, o que o tornaria mais liberal, não menos. Sem dependência nenhuma ele
+ainda rejeita em 0,13, então quem infla o teste é a janela de seis defasagens em 26
+origens, e não a autocorrelação. A nota trazia 0,136 neste lugar, que é o valor da
+autocorrelação média e não o tamanho do teste; a medição dá 0,15. Na rodada ele
+separa zero das 6 discordâncias, e a reamostragem separa as seis: a explicação está
+do lado da reamostragem, cuja cobertura com bloco de 3 fica em 0,89 onde o nominal
+é 0,95. Ele continua rodando como conferência de direção, e não como segunda
+decisão.
+
+**O que o desenho consegue ver.** "Nenhum par se separa" só é evidência de empate
+se o desenho fosse capaz de separar uma diferença do tamanho das que estão em
+jogo. Medido pelo mesmo caminho da decisão — a série de diferenças centrada no
+zero e deslocada por um efeito conhecido, com a fração de rodadas separadas dando
+o poder —, o menor efeito que o desenho distingue a 80% de poder vai de 9 a 49
+casos de WIS em h=1 no limiar nominal, e de 14 a 93 no limiar da família. A maior
+diferença que a rodada mediu em h=1 é 22, e uma única comparação das 18 tem
+diferença acima do próprio piso nominal: é a única de h=1 que aparece entre as
+discordâncias, e nenhuma das 18 sobrevive à correção. Em h=4 o piso da família vai
+de 27 a 237, e duas das 18 comparações têm diferença acima do próprio piso; as
+duas estão entre as seis que sobrevivem. É o alcance do desenho, e não a ausência
+de diferença, que explica h=1 não separar nada.
 
 **A ordem de h=1 não sobrevive à troca de inicialização.** A rodada principal usa
 uma semente por origem, então a diferença entre candidatos mistura a arquitetura

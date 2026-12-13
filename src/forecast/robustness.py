@@ -1,6 +1,6 @@
 """A escolha do modelo sequencial por robustez entre condições, e não por média.
 
-A regra que o piloto congelou antes da rodada perguntava qual dos quatro
+A regra do desenho perguntava qual dos quatro
 candidatos tem o menor WIS médio em uma semana à frente, sobre o Brasil. A rodada
 mostrou que a pergunta não tem resposta naquele recorte: os seis intervalos
 pareados cruzam o zero, a ordem se inverte quando as 78 origens são partidas ao
@@ -9,15 +9,17 @@ parâmetros fazendo todo o trabalho. A margem de materialidade que o código
 aplicou por conta própria, para o empate não generalizar, era pior que o defeito:
 uma margem escolhida depois de ver o número é a escolha do modelo disfarçada.
 
-Este módulo implementa a regra que a substitui, escrita em 2026-12-12 antes de
-qualquer número novo ser rodado e registrada em
-[`notes/piloto-arquitetura.md`](../../notes/piloto-arquitetura.md). A pergunta
+Este módulo implementa a regra que a substitui, escrita em 2026-12-12 depois de a
+rodada existir e registrada em
+[`notes/piloto-arquitetura.md`](../../notes/piloto-arquitetura.md). O que a
+distingue de uma regra escolhida pelo resultado é a varredura do comprimento do
+bloco devolvê-la igual nos 12 comprimentos. A pergunta
 muda: não é qual candidato é o melhor, é qual candidato **não perde**.
 
 Três peças fazem o trabalho, e cada uma responde a um defeito medido da regra
 antiga:
 
-- **Condições declaradas antes de rodar.** Dois horizontes cruzados com três
+- **Condições declaradas por horizonte e terço.** Dois horizontes cruzados com três
   terços das origens dão seis recortes, e uma vantagem só conta se aparecer na
   maioria deles. Uma média única sobre uma série é decidida por poucas semanas de
   epidemia; seis condições não são.
@@ -25,11 +27,12 @@ antiga:
   compartilham a fase da epidemia, então a reamostragem sorteia trechos de origens
   seguidas em vez de origens soltas. O comprimento do bloco não é escolha livre: a
   cobertura de um intervalo nominal de 95% foi medida sobre séries sintéticas com a
-  dependência que as diferenças reais mostram (autocorrelação de ordem 1 em torno de
-  0,14), e é ela que fixa a regra da raiz cúbica em [`block_length`]. Um bloco de um
-  terço das origens, que era a regra anterior, produzia intervalos de 80% onde o
-  rótulo dizia 95%, e a correção de multiplicidade não conserta um teste cuja taxa de
-  falso positivo é quatro vezes a nominal.
+  dependência que as diferenças reais mostram (autocorrelação de ordem 1 de média
+  0,136, sobre as 36 séries de diferenças da rodada), e é ela que fixa a regra da
+  raiz cúbica em [`block_length`] — medida em [`forecast.power`](./power.py). Um bloco de
+  um terço das origens, que era a regra anterior, produzia intervalos de 0,82 onde o
+  rótulo dizia 0,95, e a correção de multiplicidade não conserta um teste cuja taxa
+  de falso positivo é mais de três vezes a nominal.
 - **Correção de multiplicidade.** Seis condições vezes seis pares são 36
   comparações. Sem correção, varrer condições até achar uma onde o candidato
   preferido ganha é a fábrica do campeão de recorte, que é justamente o resultado
