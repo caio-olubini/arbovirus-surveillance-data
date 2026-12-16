@@ -83,17 +83,17 @@ anterior era de 2026-12-08, quando a introdução fechou e o passo 3 com ela.
       argumento, com o registro das escolhas em
       [`texts/introduction.decisoes.md`](../texts/introduction.decisoes.md)
 
-### Passo 4 — Só histórico, nos dois tipos de modelo · até 2026-12-18
+### Passo 4 — Só histórico, nos três modelos · até 2026-12-18
 
-- [ ] conjunto `histórico` no modelo simples e no sequencial — confirma:
+- [ ] conjunto `histórico` no LightGBM, no LASSO e no LSTM — confirma:
       `data/forecast/grid/historico__*_metrics.parquet`
 - [ ] Trabalho relacionado: juntar as quatro famílias de literatura
 
 ### Passo 5 — Clima e busca entram · meio período, até 2026-12-25
 
-- [ ] conjunto `+ clima` nos dois tipos de modelo — confirma:
+- [ ] conjunto `+ clima` nos três modelos — confirma:
       `data/forecast/grid/clima__*_metrics.parquet`
-- [ ] conjunto `+ busca` nos dois tipos de modelo — confirma:
+- [ ] conjunto `+ busca` nos três modelos — confirma:
       `data/forecast/grid/busca__*_metrics.parquet`
 
 ### Passo 6 — A anotação manual termina · meio período, até 2027-01-01
@@ -103,11 +103,11 @@ anterior era de 2026-12-08, quando a introdução fechou e o passo 3 com ela.
       [07](07-anotacao-amostra.md)
 - [ ] commitado: é o único artefato que não se refaz rodando código
 
-### Passo 7 — Texto entra, e o ensemble sem texto · até 2027-01-08
+### Passo 7 — Texto entra, e os ensembles sem texto · até 2027-01-08
 
-- [ ] conjunto `+ texto` nos dois tipos de modelo — confirma:
+- [ ] conjunto `+ texto` nos três modelos — confirma:
       `data/forecast/grid/texto__*_metrics.parquet`
-- [ ] ensemble sem texto, a segunda comparação do `+ texto` — confirma:
+- [ ] ensembles sem texto, um por modelo, a segunda comparação do `+ texto` — confirma:
       `data/forecast/ensemble/*_metrics.parquet`
 - [ ] Resultados §conjuntos de features escrito
 
@@ -127,7 +127,7 @@ anterior era de 2026-12-08, quando a introdução fechou e o passo 3 com ela.
 
 ### Passo 10 — O teste estatístico · até 2027-01-29
 
-- [ ] as oito comparações pareadas por semana, com correção para comparações
+- [ ] as doze comparações pareadas por semana, com correção para comparações
       múltiplas — confirma: `data/forecast/comparacoes.parquet`
 - [ ] a regra de decisão aplicada a cada conjunto — confirma: idem
 - [ ] Resultados §o que vale incluir escrito
@@ -181,23 +181,23 @@ a frase que resume cada decisão, porque cada passo da lista depende delas.
 
 1. **O resultado são os ganhos entre conjuntos consecutivos, não uma manchete** —
    `+ clima − histórico`, `+ busca − + clima`, `+ texto − + busca`. Cada ganho é
-   reportado **em cada tipo de modelo, separadamente**; a concordância entre os
-   dois é evidência, não condição.
-2. **Tipo de modelo:** dois, *simples* (gradient boosting ou regressão) e
-   *sequencial* (rede neural). Com um só, um ganho da rede não distingue *a
-   feature ajudou* de *a arquitetura é melhor*.
+   reportado **em cada modelo, separadamente**; a concordância entre os
+   três é evidência, não condição.
+2. **Modelos:** três, de três famílias — LightGBM (árvore de gradient boosting),
+   LASSO (regressão linear com penalização L1) e LSTM (rede recorrente). Com um
+   só, um ganho não distingue *a feature ajudou* de *a arquitetura é melhor*.
 3. **Conjuntos de features:** quatro, acumulados — `histórico`, `+ clima`,
-   `+ busca`, `+ texto`. Dois tipos × quatro conjuntos = 8 células.
+   `+ busca`, `+ texto`. Três modelos × quatro conjuntos = 12 células.
 4. **Dois horizontes:** h=1 é o número principal, h=4 é robustez declarada. Se o
-   prazo apertar, h=4 cai para o modelo sequencial apenas, e a queda fica escrita.
+   prazo apertar, h=4 cai para o LightGBM apenas, e a queda fica escrita.
 5. **Brasil é o número principal; UF é robustez declarada** — declarado quer dizer
    medido e reportado à parte.
 6. **Métrica principal: WIS/CRPS**, que pontua a distribuição; MAE ao lado.
 7. **Regra de decisão:** o conjunto `+ texto` é comparado com dois resultados — o
-   conjunto anterior e o ensemble sem texto. São **oito comparações**, em duas
+   conjunto anterior e o ensemble sem texto do próprio modelo. São **doze comparações**, em duas
    famílias declaradas antes da medição: a **primária** é `+ texto` contra o
-   ensemble sem texto, nos dois tipos de modelo (duas comparações); a **secundária**
-   são os três ganhos entre conjuntos consecutivos, em cada tipo de modelo (seis). A
+   ensemble sem texto de cada modelo, nos três modelos (três comparações); a **secundária**
+   são os três ganhos entre conjuntos consecutivos, em cada modelo (nove). A
    correção é aplicada dentro de cada família. O que o artigo reporta é o ganho
    medido, com a incerteza, e a discussão do que ele indica — não um conjunto
    declarado vencedor.
@@ -241,20 +241,20 @@ Cada um decide de antemão o que sai do escopo, na data em que a decisão import
 | No passo | Se | Então |
 |---|---|---|
 | 3 | o InfoDengue não converge | sai do experimento e vira citação do sistema original, com o desvio registrado |
-| 4 | o conjunto `histórico` não fecha nos dois tipos de modelo | o tipo que não fechar sai, e o desenho deixa de ser duplo — registrado, não escondido |
-| 5 | clima e busca não fecham até aqui | corta as células do modelo simples nesses dois conjuntos; mantém os dois tipos no `+ texto`, que é onde a pergunta é respondida |
+| 4 | o conjunto `histórico` não fecha nos três modelos | o modelo que não fechar sai, e o desenho perde uma família — registrado, não escondido |
+| 5 | clima e busca não fecham até aqui | corta as células do LightGBM e do LASSO nesses dois conjuntos; mantém os três modelos no `+ texto`, que é onde a pergunta é respondida |
 | 6 | a anotação não terminou | a extração por LLM sai do paper; a amostra parcial vira evidência para trabalho futuro |
 | 8 | a grade de texto não fecha com duas codificadoras | fica uma, a que já estiver pronta |
 | 11 | a leitura por UF não fecha | Brasil é o número principal e o descompasso espacial vira limitação declarada |
-| 11 | o horizonte de 4 semanas não fecha | cai para o modelo sequencial apenas, e a queda fica declarada |
+| 11 | o horizonte de 4 semanas não fecha | cai para o LightGBM apenas, e a queda fica declarada |
 | 11 | boletins do Ministério da Saúde | fora por padrão; só entram se a grade fechou antes do prazo |
 | 12 | o texto não está em uma peça | corta a robustez, não o fechamento |
 
 ## Riscos
 
-- **A grade é o que mais consome tempo.** São 14 modelos treinados — 8 células
-  mais 6 baselines — cada um rodando rolling-origin em dois horizontes: **28
-  medições**, mais 2 ensembles, que são médias e não treinam.
+- **A grade é o que mais consome tempo.** São 18 modelos treinados — 12 células
+  (3 modelos × 4 conjuntos) mais 6 baselines — cada um rodando rolling-origin em
+  dois horizontes: **36 medições**, mais três ensembles sem texto, um por modelo, e um global descritivo; todos são médias e não treinam.
 - **Vazamento de dados.** A data de corte de treino dos codificadores de texto é
   desconhecida e o corpus vai até 2026; 2024 foi o ano recorde de dengue e está em
   toda parte.
@@ -265,9 +265,9 @@ Cada um decide de antemão o que sai do escopo, na data em que a decisão import
 - **Contagem acumulada.** Só 24% dos artigos declaram número de casos, e é número
   acumulado, não semanal.
 - **Poder estatístico.** A grade inteira é pontuada em 153 semanas, a janela dos
-  conjuntos com busca, para oito comparações pareadas com correção. A família
-  primária pré-declarada (duas comparações) protege a pergunta do artigo; na
-  secundária (seis), um ganho pequeno pode não ser detectável. Isso é limitação
+  conjuntos com busca, para doze comparações pareadas com correção. A família
+  primária pré-declarada (três comparações) protege a pergunta do artigo; na
+  secundária (nove), um ganho pequeno pode não ser detectável. Isso é limitação
   declarada, não desculpa depois do resultado.
 - **Nenhum checkpoint externo.** O acompanhamento é de pouca interação; o que
   substitui é a revisão adversarial do passo 12.
@@ -282,7 +282,7 @@ omissão:
   margem de manobra.
 - **O orientador e a banca precisam concordar com o redesenho?** A pergunta do
   paper mudou de "qual representação de notícia" para "quais features valem a pena
-  incluir", e o desenho passou de três braços para 8 células em dois horizontes.
+  incluir", e o desenho passou de três braços para 12 células em dois horizontes.
 
 ## Como esta lista se mantém
 

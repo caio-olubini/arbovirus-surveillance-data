@@ -443,7 +443,7 @@ contornar:
   60% no erro relativo com sinal de notícia. Se o mesmo acontecer aqui, o
   resultado é negativo e é isso que se reporta.
 - **O ganho pode não ser detectável.** 157 semanas pontuadas (154 nos conjuntos
-  com busca) para oito comparações pareadas com correção para comparações
+  com busca) para doze comparações pareadas com correção para comparações
   múltiplas. Um ganho pequeno pode ficar dentro do ruído, e isso é limitação
   declarada antes do resultado, não desculpa depois.
 - **A cobertura da nossa fonte pode ser baixa onde importa.** O corpus tem 318

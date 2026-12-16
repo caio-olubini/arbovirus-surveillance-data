@@ -223,6 +223,19 @@ que lista as quatro fontes.
 - **Ratificado:** 2026-12-08, por você.
 - **Estado:** alterada
 
+### Revisão da D08 — 2026-12-16
+
+- **O que mudou:** o desenho passou de dois tipos de modelo para três modelos de
+  três famílias (LightGBM, LASSO e LSTM). O TFT saiu do desenho; o LSTM entra como
+  o modelo recorrente, com Chen & Moraga (2025) de citação.
+- **No texto:** `texts/introduction.md`, parágrafo do desenho. A frase agora diz
+  três modelos, cita Koplewitz et al. (2022) para o LASSO e Chen & Moraga (2025)
+  para o LSTM. Lim et al. (2021) continua na bibliografia, citado só para dizer que
+  modelos de fusão por atenção ficam fora do desenho.
+- **O que fica da decisão original:** a escolha B acima vale como registro. A
+  citação do TFT deixou de ser a de fusão porque o TFT não é mais modelo do estudo.
+- **Ratificado:** em 2026-12-16, pelo Caio, junto com a introdução aprovada.
+
 ---
 
 ## D09 — o alvo

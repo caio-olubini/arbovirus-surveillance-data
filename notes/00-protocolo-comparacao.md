@@ -1,7 +1,7 @@
 # 00 — Protocolo de comparação das features
 
-**Estado:** rascunho — criado em 2026-10-07, revisado em 2026-11-21 e em
-2026-12-11
+**Estado:** rascunho — criado em 2026-10-07, revisado em 2026-11-21, em
+2026-12-11 e em 2026-12-16
 
 ## Por que este arquivo existe
 
@@ -31,8 +31,8 @@ aqui escritas de outro jeito:
    iguais em todos os braços; passam a entrar um a um, porque a pergunta é quais
    features incluir. As demais condições fixas continuam valendo.
 2. **O resultado é um conjunto de ganhos medidos, não um número só.** São três,
-   cada um medido contra o conjunto imediatamente anterior e reportado nos dois
-   tipos de modelo. Não existe "o ganho do texto" em número único.
+   cada um medido contra o conjunto imediatamente anterior e reportado em cada
+   modelo. Não existe "o ganho do texto" em número único.
 3. **Granularidade espacial: BR no número principal, UF como robustez
    declarada** — não como leitura exploratória. A leitura por UF é feita e
    reportada; o número principal não depende dela. Motivo em "Riscos".
@@ -58,10 +58,29 @@ formalismo? Duas coisas mudaram.
    seção "O que o paper faz com esses números" promete.
 
 2. **A comparação primária é pré-declarada.** Ela é o conjunto `+ texto` contra o
-   **ensemble sem texto**, nos dois tipos de modelo. É a pergunta do artigo e a mais
+   **ensemble sem texto do próprio modelo**, nos três modelos. É a pergunta do artigo e a mais
    difícil das duas comparações que o conjunto de texto enfrenta. As demais ficam
    como família secundária, reportadas do mesmo jeito. Pré-declarar devolve poder ao
    que o artigo afirma: a família primária tem duas comparações, não oito.
+
+## Revisão — 2026-12-16: três modelos de três famílias, no lugar de dois tipos
+
+O modelo sequencial único (TFT) saiu do desenho. Rodam agora três modelos, cada um
+de uma família diferente, e cada um nos quatro conjuntos de feature:
+
+| Família | Modelo | Por que está aqui |
+|---|---|---|
+| árvore de gradient boosting | LightGBM | já era o modelo simples |
+| linear penalizado | LASSO (regressão linear com penalização L1) | o piso interpretável, o mais próximo do que Koplewitz et al. 2022 (PLoS NTD) usaram |
+| recorrente | LSTM (rede recorrente de memória de longo prazo) | Chen & Moraga 2025 deram ao LSTM com covariáveis de clima o melhor resultado de aprendizado de máquina no Rio, exceto em horizonte de 12 semanas |
+
+A conta muda: 3 modelos × 4 conjuntos = **12 células**, e 3 + 9 = **12 comparações**
+(3 primárias, 9 secundárias). O restante deste arquivo já está escrito com os números
+novos. As duas seções de revisão acima descrevem o desenho de quando foram escritas
+(dois tipos de modelo, duas comparações primárias e seis secundárias) e ficam como
+registro. O TFT (Lim et al. 2021) fica na bibliografia como citação de contexto, e
+não como modelo usado. O LSTM precisa de torch, que já existe como extra `embeddings`
+do `pyproject.toml`; o `pyproject.toml` não mudou.
 
 ## Condições fixas (não podem variar entre os conjuntos)
 
@@ -73,7 +92,7 @@ formalismo? Duas coisas mudaram.
 | Grão espacial | **BR** no número principal; **UF como robustez declarada** | — |
 | Horizonte | **1 semana**; **4 semanas** como robustez declarada | — |
 | Janela pontuada | de **2022-01-30 a 2024-12-29** (**153 semanas**) para a grade inteira, com treino desde 2014; os conjuntos sem busca cobrem desde 2022-01-02 (157) | [plano](plano.md) §6 |
-| Modelo | **não varia entre os conjuntos**: o mesmo modelo *simples* e o mesmo *sequencial* em todos eles. Qual modelo concreto cada tipo usa é decisão do passo 4 do [plano](plano.md); o TFT (Lim et al. 2021) é a citação de fusão — [06](06-desenho-do-experimento.md) | — |
+| Modelo | **não varia entre os conjuntos**: o mesmo LightGBM, o mesmo LASSO e o mesmo LSTM rodam nos quatro. Cada família tem um só representante, fixado em [desenho da grade](desenho-da-grade.md) | — |
 | Split | rolling-origin, refit só com passado | `rolling_origin` |
 | Métricas | MAE, RMSE, MAPE **e** WIS/CRPS/cobertura | `src/forecast/README.md` |
 
@@ -106,27 +125,30 @@ comparação.
 | `+ busca` | Google Trends |
 | `+ texto` | a representação de texto escolhida |
 
-Dois tipos de modelo — *simples* (gradient boosting ou regressão sobre tabela) e
-*sequencial* (rede neural) — × quatro conjuntos = **8 células da grade**.
+Três modelos de três famílias — LightGBM (árvore de gradient boosting), LASSO
+(linear penalizado) e LSTM (recorrente) — × quatro conjuntos = **12 células da
+grade**.
 
 **O que o artigo reporta são três ganhos, um por conjunto:** `+clima − histórico`,
 `+busca − +clima`, `+texto − +busca`. Não existe "o ganho da notícia" em número
 único, e um paper que reporte um só não mostra de onde o número saiu.
 
-**Cada ganho é reportado em cada tipo de modelo, separadamente**, com a incerteza das
-semanas em que foi medido. A concordância entre os dois tipos de modelo é evidência de
+**Cada ganho é reportado em cada modelo, separadamente**, com a incerteza das
+semanas em que foi medido. A concordância entre os três modelos é evidência de
 que o ganho não é artefato de uma família de modelo, e entra na discussão como força
-do achado. Ela não é condição de validade: um ganho que aparece em um tipo só é um
+do achado. Ela não é condição de validade: um ganho que aparece em um modelo só é um
 resultado a reportar e discutir.
 
-**São oito comparações pareadas**, em duas famílias declaradas antes da medição, com
+**São doze comparações pareadas**, em duas famílias declaradas antes da medição, com
 a correção aplicada dentro de cada uma:
 
-- **Família primária, duas comparações.** O conjunto `+ texto` contra o **ensemble
-  sem texto**, uma por tipo de modelo.
-- **Família secundária, seis comparações.** Os três ganhos entre conjuntos
+- **Família primária, três comparações.** O conjunto `+ texto` contra o **ensemble
+  sem texto do próprio modelo**, uma por modelo (3 modelos).
+- **Família secundária, nove comparações.** Os três ganhos entre conjuntos
   consecutivos (`+clima − histórico`, `+busca − +clima`, `+texto − +busca`) em cada
-  tipo de modelo.
+  modelo (3 ganhos × 3 modelos).
+
+Total: 3 + 9 = 12.
 
 O conjunto de texto é comparado com os dois vizinhos — o conjunto anterior e a média
 de tudo que não usa texto —, porque em horizonte curto a média de vários modelos é um
@@ -141,9 +163,9 @@ conjunto vencedor: um ganho pequeno ou indistinguível de zero é um resultado a
 reportar como tal.
 
 **O modelo é instrumento, não assunto.** O que varia entre as células é o bloco de
-feature; o modelo fica parado. Por isso o artigo não compara os dois tipos de modelo
-entre si nem declara vencedor de arquitetura: o segundo tipo existe para replicar o
-achado sob outra estrutura de aprendizado. Um paper lido como benchmark de modelos
+feature; o modelo fica parado. Por isso o artigo não compara os três modelos
+entre si nem declara vencedor de arquitetura: os três existem para replicar o
+achado sob estruturas de aprendizado diferentes (árvore, linear e recorrente). Um paper lido como benchmark de modelos
 está respondendo outra pergunta.
 
 **Dentro do conjunto `+ texto`**, as representações (léxico, embeddings, tópicos e
@@ -182,9 +204,9 @@ Os DOIs estão em [06](06-desenho-do-experimento.md).
 **O baseline só-busca fica fora dos quatro conjuntos**, como comparação independente: ele
 responde "a busca substitui o alvo?", que não é um dos conjuntos.
 
-**O ensemble entra de dois jeitos, com papéis diferentes.** O ensemble **sem texto**
-(a média dos conjuntos que não usam texto) entra na regra de decisão: é uma das duas
-comparações do conjunto de texto. O ensemble **global** (a média de tudo, texto
+**O ensemble entra de dois jeitos, com papéis diferentes.** Os ensembles **sem texto**
+(um por modelo, cada um a média dos conjuntos daquele modelo que não usam texto) entram
+na regra de decisão: cada um é uma das duas comparações do conjunto de texto no seu modelo. O ensemble **global** (a média de tudo, texto
 incluído) é descritivo — ele contém as mesmas células que estão sendo comparadas,
 então não serve de referência para compará-las.
 
@@ -242,7 +264,7 @@ deixa o painel ir até 2026 e devolve 244 semanas pontuadas, não 157.
 - **Poder estatístico.** 153 semanas pontuadas é pouco para um teste pareado com
   correção, e o horizonte de 1 semana é onde o histórico sozinho explica quase tudo
   ([06](06-desenho-do-experimento.md), eixo 1). A família primária pré-declarada
-  (duas comparações) protege a pergunta do artigo; a família secundária (seis) é
+  (três comparações) protege a pergunta do artigo; a família secundária (nove) é
   onde o poder é fino, e um ganho pequeno ali pode não ser detectável. Isso entra
   como limitação declarada, não como desculpa depois.
 - **Endogeneidade.** Cobertura segue casos. Granger aqui é ordenação temporal

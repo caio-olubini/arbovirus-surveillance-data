@@ -30,8 +30,7 @@ Regra de ouro: se daqui a seis meses você ler o arquivo e não souber *o que er
 | 04 | [Extração estruturada por LLM](04-llm-extracao-estruturada.md) | corredor por fora | standby — 2026-11-21 |
 | 05 | [LLM como forecaster / agente](05-llm-forecaster.md) | corredor por fora | ideia |
 | 06 | [Como a linha desenha o experimento](06-desenho-do-experimento.md) | apoio — baselines e modelo com citação | testando — 2026-11-21 |
-| — | [Desenho da grade](desenho-da-grade.md) | desenho — quais dois modelos concretos nas 8 células | desenhado — 2026-12-11 |
-| — | [Piloto de arquitetura](piloto-arquitetura.md) | desenho — qual modelo sequencial, decidido por medição | desenhado — 2026-12-11 |
+| — | [Desenho da grade](desenho-da-grade.md) | desenho — quais três modelos concretos nas 12 células | desenhado — 2026-12-11 |
 | — | [Revisão de literatura](revisao-bibliografica.md) | resumo — o que a área fez, até onde chegou | ativo — 2026-11-21 |
 | — | [Ideias soltas](ideias-soltas.md) | caixa de entrada | — |
 
@@ -60,10 +59,10 @@ estão em [plano.md](plano.md).
 **2026-11-20 — o desenho vira comparação entre conjuntos acumulados, e a granularidade vira BR com UF declarada.**
 A revisão do [protocolo 00](00-protocolo-comparacao.md) tirou clima e busca das
 condições fixas e transformou os quatro blocos de feature em conjuntos: `histórico` →
-`+ clima` → `+ busca` → `+ texto`, em dois tipos de modelo. O artigo reporta os três
+`+ clima` → `+ busca` → `+ texto`, em três modelos (LightGBM, LASSO e LSTM). O artigo reporta os três
 ganhos entre conjuntos, não um número único; o conjunto de texto é comparado com
-dois resultados — o conjunto anterior e o ensemble sem texto —, o que dá oito
-comparações. Em
+dois resultados — o conjunto anterior e o ensemble sem texto do próprio modelo —, o que dá doze
+comparações, três primárias e nove secundárias. Em
 granularidade, **BR é o número principal e a UF é robustez declarada**: medida e
 reportada, não "se der tempo", pelo mesmo motivo de antes — o corpus é de uma fonte
 nacional e as linhas de UF são atribuição, não partição. Horizonte: **1 semana no

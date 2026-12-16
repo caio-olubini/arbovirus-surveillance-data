@@ -246,7 +246,7 @@ def test_glob_conta_como_existe_quando_ha_mais_de_um_arquivo(tmp_path: Path) -> 
     _touch(
         root,
         "data/forecast/grid/historico__gb_metrics.parquet",
-        "data/forecast/grid/historico__nn_metrics.parquet",
+        "data/forecast/grid/historico__lstm_metrics.parquet",
     )
     item = _item(_report(root), 2, 0)
     assert item["medida"] == "existe"

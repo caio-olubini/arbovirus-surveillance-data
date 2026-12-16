@@ -6,7 +6,7 @@
 passo 1 do [plano](plano.md). As citações já foram levadas para lá em 2026-11-20.
 
 **O que este arquivo cobre:** o *desenho* dos estudos — alvo, granularidade,
-horizonte, janela, split, métrica, baselines, tipo de modelo. Não é revisão de
+horizonte, janela, split, métrica, baselines, modelos. Não é revisão de
 resultado, e não substitui os relatórios de cada família de literatura (que são
 sobre representação de texto).
 
@@ -35,7 +35,7 @@ que **ninguém faz** (logo, é onde a contribuição mora).
 | Janela mínima | 104 semanas de treino | idem (tabela de decisões) |
 | Métricas | MAE, RMSE, MAPE **e** WIS/CRPS/cobertura | [protocolo 00](00-protocolo-comparacao.md) |
 | Baselines | naive (persistência e sazonal), SARIMA/SARIMAX, InfoDengue-bayesiano, só-busca e ensemble — **com citação** | idem; tabela de baselines abaixo e [protocolo 00](00-protocolo-comparacao.md) |
-| Modelo | o mesmo modelo *simples* e o mesmo *sequencial* em todos os conjuntos — o que varia entre eles é só o bloco de feature | [protocolo 00](00-protocolo-comparacao.md) — citação de fusão: Lim 2021 |
+| Modelo | os mesmos três modelos (LightGBM, LASSO e LSTM) em todos os conjuntos — o que varia entre eles é só o bloco de feature | [protocolo 00](00-protocolo-comparacao.md) — citação de fusão: Lim 2021 |
 | Referência medida | persistência MAE **9.022**, naive sazonal **39.552** casos/semana, na janela do paper (157 semanas); na janela longa (470 semanas, 2016–2024), 4.358 e 23.618 | [src/forecast/README.md](../src/forecast/README.md) |
 
 ## A tabela da linha
@@ -217,12 +217,12 @@ projeto. Fica com prazo declarado de uma semana e, se não convergir, sai do
 experimento, vira citação do sistema original e o desvio é registrado — o que não
 acontece é ele consumir o prazo do paper.
 
-## Tipos de modelo para os dois eixos do desenho
+## Tipos de modelo e os três modelos do desenho
 
 - **Simples (tabular)**: regressão, random forest, XGBoost, SVM — é o que Chen &
   Moraga 2025 compara contra os estatísticos, e o que Wu 2025 usa como componentes.
-  É o tipo *simples* da grade.
-- **Sequencial**: LSTM/GRU — no Chen & Moraga 2025 (*Trop Med Health*, Rio de
+  Na grade, os modelos tabulares são o LightGBM e o LASSO.
+- **Sequencial**: LSTM/GRU. Na grade, é o LSTM. No Chen & Moraga 2025 (*Trop Med Health*, Rio de
   Janeiro) o LSTM com covariáveis de clima foi o ML mais acurado, exceto em 12
   semanas, onde o Prophet com covariáveis ganha. O grão de clima **UF × EW com
   lags lidos por SHAP** é do **outro** paper deles (Chen & Moraga 2025, *BMC Public
@@ -292,15 +292,17 @@ Declarar isso evita que um revisor leia o paper como mais um benchmark de modelo
 **O que a revisão de 2026-11-20 mudou no desenho**, além dos itens 2, 3 e 6 acima:
 
 8. **O resultado é um conjunto de ganhos medidos, não um número.** São três
-   (`+clima − histórico`, `+busca − +clima`, `+texto − +busca`), cada um nos dois
-   tipos de modelo. Não existe "o ganho da notícia" em número único — o campo
+   (`+clima − histórico`, `+busca − +clima`, `+texto − +busca`), cada um nos três
+   modelos (LightGBM, LASSO e LSTM), nove ganhos ao todo. Não existe "o ganho da notícia" em número único — o campo
    reporta número único porque compara modelos, e nós comparamos **blocos de
    feature**.
 9. **O conjunto de texto é comparado com dois resultados**: o conjunto anterior e o
-   ensemble sem texto. Wu 2025 e Johansson 2019 dizem por quê — em horizonte curto a
+   ensemble sem texto do próprio modelo (há um ensemble sem texto por modelo). Wu 2025 e Johansson 2019 dizem por quê — em horizonte curto a
    média de vários modelos é um número difícil de superar, então um ganho medido só
    contra o conjunto anterior pode vir do texto compensando um modelo mal ajustado.
-   São **oito comparações** ao todo.
+   São **doze comparações** ao todo: três primárias (texto contra o ensemble sem texto
+   do próprio modelo, uma por modelo) e nove secundárias (os três ganhos entre conjuntos
+   consecutivos, em cada um dos três modelos).
 10. **A referência é remedida na janela do paper.** A persistência passa de MAE
     4.047 (557 semanas, 2014–2026) para **9.022** (157 semanas, 2022–2024). Não é
     mudança de método: é que o número antigo media outra janela, e uma janela com
@@ -391,7 +393,7 @@ próprio custo?** O caminho [04](04-llm-extracao-estruturada.md) registra isso.
   congelada vai de 2020-01-26 a 2024-12-29 e o alvo vai a 2026; com 104 semanas
   mínimas de treino, a grade só é avaliável em **157 semanas** (2022-01-02 a
   2024-12-29), e em 154 nos conjuntos que usam busca, contra as 557 do painel
-  padrão (2014–2026), que não é a janela do paper ([plano](plano.md) §6). Menos semanas pontuadas = menos poder nas oito
+  padrão (2014–2026), que não é a janela do paper ([plano](plano.md) §6). Menos semanas pontuadas = menos poder nas doze
   comparações pareadas da fatia 10. E como a comparação exige todos os conjuntos nas
   mesmas semanas, **uma feature só confina o paper inteiro**.
 
